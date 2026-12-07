@@ -37,8 +37,9 @@ function SectionHeading({ id, children, takeaway }: { id: string; children: Reac
 
 function FigureDefinitions() {
   return (
-    // A footnote to the whole page, so it sits closer than the 40px between sections.
-    <Disclosure summary="What these figures mean" className="-mt-6">
+    // A footnote to the whole page, so it takes the same 40px as a section rather than
+    // tucking under the last one, where it read as part of Meetup proposals.
+    <Disclosure summary="What these figures mean">
       <ul className="mt-1 max-w-prose list-disc space-y-1.5 pl-5 text-sm text-white/60">
         <li>First-time means their first talk with GDG Sydney; returning means they spoke at an earlier event. In the bars, green is returning and grey is first-time.</li>
         <li>A meetup counts only the proposals accepted into it.</li>
@@ -260,7 +261,17 @@ function EventRows({ events }: { events: EventAnalyticsRow[] }) {
   const cell = 'px-3 py-3 align-top first:pl-5 last:pr-5';
   return (
     <div className="overflow-x-auto rounded-2xl bg-surface">
-      <table className="w-full min-w-[640px] text-sm tabular-nums text-white/80">
+      <table className="w-full min-w-[640px] table-fixed text-sm tabular-nums text-white/80">
+        {/* Fixed shares, so the columns keep an even rhythm whatever their captions say: the
+            single counts narrow, the three with a caption and bar equal. */}
+        <colgroup>
+          <col className="w-[30%]" />
+          <col className="w-[10%]" />
+          <col className="w-[16.67%]" />
+          <col className="w-[16.67%]" />
+          <col className="w-[16.67%]" />
+          <col className="w-[10%]" />
+        </colgroup>
         <caption className="sr-only">GDG Sydney events, newest first, with their talks, speakers, proposals and volunteers</caption>
         <thead>
           <tr className="text-left text-xs font-bold text-white/60 border-b border-white/10">
@@ -340,8 +351,9 @@ function AnalyticsBody({ analytics }: { analytics: GdgAnalytics }) {
         <EventsList events={analytics.events} />
       </section>
 
-      <div className="grid gap-10 lg:grid-cols-2">
-      <section aria-labelledby="speakers-heading" className="flex flex-col">
+      {/* Full width, one row each, so the three strips of figures share a column rhythm.
+          Side by side they fell into 2 by 2 and 3 and 2, and nothing lined up. */}
+      <section aria-labelledby="speakers-heading">
         <SectionHeading
           id="speakers-heading"
           takeaway={
@@ -350,7 +362,7 @@ function AnalyticsBody({ analytics }: { analytics: GdgAnalytics }) {
         >
           Speakers across events
         </SectionHeading>
-        <StatStrip className="flex-1">
+        <StatStrip className="">
           <StatTile label="People on file" count={speakers.people} />
           <StatTile label="Speakers with a talk" count={speakers.withTalks} />
           <StatTile label="Repeat speakers" count={speakers.repeat} />
@@ -358,7 +370,7 @@ function AnalyticsBody({ analytics }: { analytics: GdgAnalytics }) {
         </StatStrip>
       </section>
 
-      <section aria-labelledby="volunteers-heading" className="flex flex-col">
+      <section aria-labelledby="volunteers-heading">
         <SectionHeading
           id="volunteers-heading"
           takeaway={
@@ -369,7 +381,7 @@ function AnalyticsBody({ analytics }: { analytics: GdgAnalytics }) {
         >
           Volunteers across events
         </SectionHeading>
-        <StatStrip className="flex-1">
+        <StatStrip className="">
           <StatTile label="Profiles" count={volunteers.profiles} />
           <StatTile label="In the pool" count={volunteers.inPool} />
           <StatTile label="Signups" count={volunteers.signups} />
@@ -377,8 +389,6 @@ function AnalyticsBody({ analytics }: { analytics: GdgAnalytics }) {
           <StatTile label="Organisers" count={volunteers.organisers} />
         </StatStrip>
       </section>
-
-      </div>
 
       <section aria-labelledby="meetup-proposals-heading">
         <SectionHeading
@@ -401,11 +411,12 @@ function AnalyticsBody({ analytics }: { analytics: GdgAnalytics }) {
           pending={meetupProposals.pending}
           accepted={meetupProposals.accepted}
           rejected={meetupProposals.rejected}
+          className={meetupProposals.total === 0 ? undefined : ''}
         />
         {meetupProposals.total === 0 ? (
           <EmptyState message="No meetup proposals yet." />
         ) : (
-          <Disclosure summary="Proposals over time and how they arrived" className="-mt-4">
+          <Disclosure summary="Proposals over time and how they arrived" className="mt-2">
             <div className="mt-2">
               <SubmissionsOverTimeChart entries={meetupProposals.submittedAt.map((submittedAt) => ({ submittedAt }))} noun="proposals" accent="green" />
               <div className="grid gap-3 sm:grid-cols-2">
@@ -442,7 +453,8 @@ export default async function GdgAnalyticsPage() {
           .
         </p>
       </StickyAdminHeader>
-      <div className="px-4 md:px-5 pt-4">
+      {/* pt-6 with the header's 16px makes the 40px that sits between every section. */}
+      <div className="px-4 md:px-5 pt-6">
         {analytics ? (
           <AnalyticsBody analytics={analytics} />
         ) : (
