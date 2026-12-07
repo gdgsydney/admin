@@ -57,13 +57,15 @@ export function StatTile({
   status?: StatStatus;
 }) {
   return (
-    <div className="row-span-3 mb-4 grid grid-rows-subgrid content-start gap-y-1 sm:mb-5">
+    // Spaced with margins, not a row gap: a gap opens under the number even when no figure
+    // has a subtext, leaving the panel 4px deeper at the foot than at the head.
+    <div className="row-span-3 mb-4 grid grid-rows-subgrid content-start gap-y-0 sm:mb-5">
       <dt className="flex items-start gap-1.5 self-end text-balance text-sm text-white/60">
         {status && <span aria-hidden="true" className={`mt-[0.4375rem] h-1.5 w-1.5 shrink-0 rounded-full ${STAT_STATUS_DOTS[status]}`} />}
         {label}
       </dt>
-      <dd className={`text-2xl font-bold tabular-nums tracking-tight ${count === 0 ? 'text-white/60' : 'text-off-white'}`}>{count}</dd>
-      {subtext && <dd className="-mt-0.5 text-xs text-white/60">{subtext}</dd>}
+      <dd className={`mt-1 text-2xl font-bold tabular-nums tracking-tight ${count === 0 ? 'text-white/60' : 'text-off-white'}`}>{count}</dd>
+      {subtext && <dd className="mt-0.5 text-xs text-white/60">{subtext}</dd>}
     </div>
   );
 }
@@ -77,6 +79,7 @@ export function StatusTiles({
   pending,
   accepted,
   rejected,
+  className,
 }: {
   total: number;
   totalLabel: string;
@@ -85,10 +88,11 @@ export function StatusTiles({
   pending: number;
   accepted: number;
   rejected: number;
+  className?: string;
 }) {
   const percentOfTotal = (count: number) => (total > 0 ? `${Math.round((count / total) * 100)}% of ${totalLabel.toLowerCase()}` : undefined);
   return (
-    <StatStrip>
+    <StatStrip className={className}>
       <StatTile label={totalLabel} count={total} />
       <StatTile label={uniqueLabel} count={uniqueCount} />
       <StatTile label="Pending" count={pending} subtext={percentOfTotal(pending)} status="waiting" />
