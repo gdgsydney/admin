@@ -109,7 +109,8 @@ function waitingHref(item: WaitingItem): string {
 
 function describeAge(days: number): string {
   if (days === 0) return 'the oldest came in today';
-  return `the oldest has waited ${days} ${days === 1 ? 'day' : 'days'}`;
+  // A no-break space keeps "11 days" together when the line wraps.
+  return `the oldest has waited ${days}\u00a0${days === 1 ? 'day' : 'days'}`;
 }
 
 function WaitingForDecision({ waiting }: { waiting: WaitingItem[] }) {
@@ -157,8 +158,8 @@ function WaitingForDecision({ waiting }: { waiting: WaitingItem[] }) {
   );
 }
 
-// The same facts feed the table (from sm) and the stacked cards (below it), so a phone never
-// has to scroll sideways to reach Proposals or Volunteers.
+// The same facts feed the table (when the column is wide enough) and the stacked cards (when
+// it isn't), so nobody has to scroll sideways to reach Proposals or Volunteers.
 function SpeakersFact({ event, compact = false }: { event: EventAnalyticsRow; compact?: boolean }) {
   return (
     <>
@@ -225,7 +226,7 @@ function EventCards({ events }: { events: EventAnalyticsRow[] }) {
       {events.map((event) => (
         <li key={event.eventId} className="rounded-2xl bg-surface px-4 py-4">
           <EventHeading event={event} />
-          <dl className="mt-3 grid grid-cols-3 gap-x-4 gap-y-3 text-sm text-white/80">
+          <dl className="mt-3 grid grid-cols-3 gap-x-4 gap-y-3 text-sm tabular-nums text-white/80">
             <div>
               <dt className="text-xs font-bold text-white/60">Talks</dt>
               <dd className="mt-0.5">{event.talks}</dd>
@@ -259,7 +260,7 @@ function EventRows({ events }: { events: EventAnalyticsRow[] }) {
   const cell = 'px-3 py-3 align-top first:pl-5 last:pr-5';
   return (
     <div className="overflow-x-auto rounded-2xl bg-surface">
-      <table className="w-full min-w-[640px] text-sm text-white/80">
+      <table className="w-full min-w-[640px] text-sm tabular-nums text-white/80">
         <caption className="sr-only">GDG Sydney events, newest first, with their talks, speakers, proposals and volunteers</caption>
         <thead>
           <tr className="text-left text-xs font-bold text-white/60 border-b border-white/10">
@@ -291,7 +292,8 @@ function EventRows({ events }: { events: EventAnalyticsRow[] }) {
 }
 
 // The four newest events show; the rest sit behind "Earlier events", since the list grows by a
-// meetup a month. The same facts feed the table (from sm) and the stacked cards below it.
+// meetup a month. Which layout shows follows the column's own width, not the window's: on a
+// tablet the sidebar leaves the column phone-narrow, and the table used to overflow it.
 const RECENT_EVENT_COUNT = 4;
 
 function EventsList({ events }: { events: EventAnalyticsRow[] }) {
@@ -299,16 +301,16 @@ function EventsList({ events }: { events: EventAnalyticsRow[] }) {
   const recent = events.slice(0, RECENT_EVENT_COUNT);
   const earlier = events.slice(RECENT_EVENT_COUNT);
   return (
-    <>
-      <div className="sm:hidden"><EventCards events={recent} /></div>
-      <div className="hidden sm:block"><EventRows events={recent} /></div>
+    <div className="@container">
+      <div className="@2xl:hidden"><EventCards events={recent} /></div>
+      <div className="hidden @2xl:block"><EventRows events={recent} /></div>
       {earlier.length > 0 && (
         <Disclosure summary={`Earlier events (${earlier.length})`} className="mt-2">
-          <div className="mt-2 sm:hidden"><EventCards events={earlier} /></div>
-          <div className="mt-2 hidden sm:block"><EventRows events={earlier} /></div>
+          <div className="mt-2 @2xl:hidden"><EventCards events={earlier} /></div>
+          <div className="mt-2 hidden @2xl:block"><EventRows events={earlier} /></div>
         </Disclosure>
       )}
-    </>
+    </div>
   );
 }
 
