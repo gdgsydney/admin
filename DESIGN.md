@@ -237,14 +237,18 @@ Density is low and reading is fast: a speaker visiting twice a year should see t
 
 Google Sans for every word people read, Bold for headings and actions, Regular for prose; Google Sans Mono for data. The portal uses weights 400 and 700 only, no italics.
 
-- **Display:** full-page headings on single-message pages (the portal's error state).
-- **Headline:** the page's h1 ("Your agenda", "Sign in to speak with us.").
-- **Card title:** the agenda card's talk title, balanced, 80% white once the talk is over.
-- **Badge name:** a paragraph, not a heading, because the badge sits before the h1.
-- **Title:** panel headings. **Agenda heading:** Saved talks and the "Needs you" strip. **Row title:** a talk in a row.
-- **Body / body small:** prose and form values; secondary lines, notes, the badge bio.
-- **Label:** form labels and legends at white 85%. **Hint:** under the field at white 50%; errors in Red 300 at the same size.
-- **Data / data small / data chip:** counts and deadlines; ruler months and step dates; chips.
+### Hierarchy
+- **Display** (700, clamp(2.25rem, 6vw, 3.5rem), 1.02, -0.02em): full-page headings on the rare single-message pages (the portal's error state). Balanced wrapping.
+- **Headline** (700, clamp(1.75rem, 4vw, 2.25rem), 1.25, -0.01em): the page's h1: "Your agenda", "Sign in to speak with us." (the sign-in page grows faster, at 6vw).
+- **Card title** (700, clamp(1.5rem, 3vw, 2.25rem), 1.12, -0.01em): the talk's title on the agenda card and the empty-year card's line. Balanced wrapping; white at 80% once the talk is over.
+- **Badge name** (700, 1.5rem, 1.25): the speaker's name on the badge. A paragraph, not a heading, because the badge sits before the page's h1.
+- **Title** (700, 1.25rem): panel headings ("Edit your badge", "Propose a talk").
+- **Agenda heading** (700, 1.125rem): the Saved talks heading and the "Needs you" strip's heading.
+- **Row title** (700, 1rem, 1.375): a talk's title in a saved-talk row or the "Needs you" strip.
+- **Body** (400, 1rem, 1.625): prose and form values. Body small (0.875rem) for secondary lines, notes and the badge bio.
+- **Label** (700, 0.875rem, white at 85%): form labels and legends, sentence case.
+- **Hint and error** (400, 0.75rem): hints at white 50%, errors in Red 300, both under the field.
+- **Data** (Mono 400, 0.875rem): saved-talk counts, deadlines. **Data small** (Mono 400, 0.75rem): ruler month labels, step dates, pill dates. **Data chip** (Mono 400, 0.75rem, line-height 1): event kind and track chips.
 
 ### Named Rules
 **The Mono Is Data Rule.** Google Sans Mono sets dates, deadlines, counts and short metadata. Never names, titles, labels or body copy.
@@ -263,7 +267,16 @@ Saved talks use a row grid: a narrow label column, then the content, rows split 
 
 ## Elevation & Depth
 
-Flat by default: depth comes from tone (Black 02, then `surface`, then `surface-raised`), with at most a 6% white ring. The badge is the one lifted object; it hangs, so it casts a soft downward shadow, and its clip a small one. Things that float above the page for a moment have their own shadows: the alert (`shadow-xl`), menus and the dropdown list, the admin modal and the side panel. Values are in the components.
+Flat by default: depth comes from tone (Black 02, then `surface`, then `surface-raised`), with at most a 6% white ring. The badge is the one lifted object; it hangs, so it casts a soft downward shadow, and its clip a small one. Things that float above the page for a moment have their own shadows: the alert (`shadow-xl`), menus and the dropdown list, the admin modal and the side panel.
+
+### Shadow Vocabulary
+- **Badge hang** (`box-shadow: 0 24px 48px -20px rgba(0,0,0,0.7)`): the speaker badge and the sign-in badge only.
+- **Clip** (`box-shadow: 0 4px 8px -2px rgba(0,0,0,0.5)`): the lanyard clip.
+- **Punched slot** (`box-shadow: inset 0 1px 2px rgba(0,0,0,0.6)`): the slot cut into the top of a badge.
+- **Floating alert** (Tailwind `shadow-xl`): the bottom-left error alert.
+- **Floating menu** (`box-shadow: 0 12px 32px rgba(0,0,0,0.45)`): the admin's More menus and the dropdown's open list, which float over the content they belong to.
+- **Modal** (`box-shadow: 0 24px 64px rgba(0,0,0,0.55)`): the admin's modal (`AdminModal.tsx`).
+- **Side panel** (`box-shadow: 0 0 64px rgba(0,0,0,0.6)`): the sheet a table row opens (`SidePanel.tsx`, drawn by `AdminModal.tsx`'s sheet variant).
 
 ### Named Rules
 **The Only Thing That Hangs Rule.** Only the badge casts a shadow. Panels, cards, strips and rows stay flat and separate by tone. Things floating for a moment (alert, menus, dropdown, modal, side panel) are the exception.
