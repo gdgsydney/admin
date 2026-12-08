@@ -7,6 +7,9 @@
 //
 // `acceptTrigger` lets a page keep its own Accept step (a meetup talk opens an event chooser,
 // which is already a deliberate second step) while sharing the look.
+//
+// `accept.emailDetail` offers "Email them the acceptance now" in Accept's confirmation, ticked
+// by default, so one decision both accepts and tells them; untick it to tell them later.
 
 import type { ReactNode } from 'react';
 import ConfirmAction, { type ConfirmTriggerProps } from './ConfirmAction';
@@ -16,11 +19,20 @@ interface DecisionCopy {
   detail: string;
 }
 
+/** Accept's copy. With `emailDetail`, its confirmation offers to send the acceptance email too. */
+interface AcceptCopy extends DecisionCopy {
+  /** What happens when the email box is ticked; `detail` is shown while it isn't. */
+  emailDetail?: string;
+  onConfirm: (sendEmail: boolean) => void;
+}
+
+export const ACCEPT_EMAIL_LABEL = 'Email them the acceptance now';
+
 interface DecisionButtonsProps {
   /** Who or what is being decided on, for the buttons' accessible names. */
   subject: string;
   /** Omitted when `acceptTrigger` supplies the page's own Accept step. */
-  accept?: DecisionCopy & { onConfirm: () => void };
+  accept?: AcceptCopy;
   reject: DecisionCopy & { onConfirm: () => void };
   disabled: boolean;
   /** Replaces the Accept button and its confirmation with the page's own control. */
@@ -45,7 +57,20 @@ export default function DecisionButtons({ subject, accept, reject, disabled, acc
       {acceptTrigger ? (
         acceptTrigger(ACCEPT_PILL_CLASSES)
       ) : accept && (
-        <ConfirmAction tone="accept" message={accept.message} detail={accept.detail} confirmLabel="Accept" onConfirm={accept.onConfirm} className="flex">
+        <ConfirmAction
+          tone="accept"
+          message={accept.message}
+          detail={accept.detail}
+          confirmLabel="Accept"
+          option={accept.emailDetail ? {
+            label: ACCEPT_EMAIL_LABEL,
+            defaultChecked: true,
+            confirmLabelWhenChecked: 'Accept and email',
+            detailWhenChecked: accept.emailDetail,
+          } : undefined}
+          onConfirm={accept.onConfirm}
+          className="flex"
+        >
           {(triggerProps: ConfirmTriggerProps) => (
             <button {...triggerProps} type="button" disabled={disabled} aria-label={`Accept ${subject}`} className={ACCEPT_PILL_CLASSES}>
               Accept
