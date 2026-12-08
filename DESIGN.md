@@ -347,7 +347,7 @@ The admin is a working tool: dense, scannable, one signal per fact.
 - **Modal:** always `AdminModal.tsx` on native `<dialog>`; errors raised inside show inside it.
 - **Escape** closes one layer at a time: confirmation, modal, side panel.
 - **Confirmation** (`ConfirmAction.tsx`): every send, bulk action and destructive action asks first in a panel under its button: a question naming the person, what happens, Cancel (focused first) and a confirm named for the action, Blue 700 for an email, Green 700 for an acceptance, Red 600 for a deletion or turn-down.
-- **Decision:** "Accept" (Green 700) and "Not this time" (outline), both confirmed (`DecisionButtons.tsx`).
+- **Decision:** "Accept" (Green 700) and "Not this time" (outline), both confirmed (`DecisionButtons.tsx`). Accept's confirmation has "Email them the acceptance now", ticked by default, which turns its button into "Accept and email"; on meetup talks the box sits in the event chooser. If the email fails, the acceptance stands and the row's next step is the send.
 - **No side stripes:** cards are plain `surface`; track, role and type are said once, in a chip.
 
 ### Analytics

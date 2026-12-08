@@ -25,7 +25,7 @@ What the app is now and what is left to do. The history is in git (`git log -- P
 Every confirm-style page acts behind a button, never on load, so mail scanners can't answer for someone. Each emails hello@gdgsydney.com once, on the transition, with `replyTo` set to the person.
 
 ### Admin (`/admin`, Google sign-in, emails in `admins`)
-- **DevFest** (`/admin/devfest/*`; old paths 308 from `next.config.ts`, `/admin` redirects to proposals). The heading is an edition picker once there are two DevFests (`admin-devfest` cookie, `src/lib/adminEvent.ts`). Forms: Talk proposals, Volunteers, Showcase, Feedback, Credits (2026 only), Speaker gifts. Then Speakers, Crew, and Form results (one DevFest's analytics).
+- **DevFest** (`/admin/devfest/*`; old paths 308 from `next.config.ts`, `/admin` redirects to Community overview). The heading is an edition picker once there are two DevFests (`admin-devfest` cookie, `src/lib/adminEvent.ts`). Forms: Talk proposals, Volunteers, Showcase, Feedback, Credits (2026 only), Speaker gifts. Then Speakers, Crew, and Form results (one DevFest's analytics).
 - **GDG Sydney:** All speakers (`/admin/people`, preview and edit with the portal's live card, `SpeakerCard.tsx`), Volunteer pool, Community overview (`/admin/analytics`, `src/lib/gdgAnalytics.ts`: what's waiting for a decision, linking to each queue with `?status=pending`, then events side by side and cross-event totals).
 - **General events:** Meetup talks (`/admin/meetups`), Volunteers (`/admin/event-volunteers?event=<id>`).
 - **Tools:** Links (UTM links). **Settings:** Events, Admins.
@@ -75,7 +75,7 @@ HMACs of document ids, all in `src/lib`. **Never re-key a document**: links alre
 
 ## Flows
 
-Every send, bulk action and destructive action (Undo acceptance, Remove, deleting a note), plus Accept and Not this time, asks first (`ConfirmAction.tsx`, `DecisionButtons.tsx`). Each send records `…SentAt` / `…SentBy` and a reviewer note and surfaces failures. Bulk sends go one at a time 600ms apart (Resend's rate limit). DevFest emails carry the DevFest wordmark, the rest the GDG Sydney logo (`emailLogoTag`).
+Every send, bulk action and destructive action (Undo acceptance, Remove, deleting a note), plus Accept and Not this time, asks first (`ConfirmAction.tsx`, `DecisionButtons.tsx`). Accept also sends the acceptance email unless its "Email them the acceptance now" box is unticked (single accepts only; bulk accept on Talk proposals doesn't email). Each send records `…SentAt` / `…SentBy` and a reviewer note and surfaces failures. Bulk sends go one at a time 600ms apart (Resend's rate limit). DevFest emails carry the DevFest wordmark, the rest the GDG Sydney logo (`emailLogoTag`).
 
 ### Speakers
 - **DevFest:** proposal → accept → promote (finds or creates the person, creates the talk) → acceptance email (6-day `confirmByDate`) → `/speaker/confirm` → ticket email (confirmed only, enforced server-side) → calendar invite once scheduled (`method=REQUEST`, UTC, one UID per presenter per talk, rising SEQUENCE; update and cancel from the card) → thank-you after the event.

@@ -27,7 +27,7 @@ State the active work and the next concrete task from `PM.md`, flag blockers (mi
 - **All data access is server-side through the Admin SDK** (`src/lib/firebase-admin.ts`); never import `firebase-admin` in a client component (client code uses `@/lib/firebase`, for admin sign-in). Mutations are server actions (`src/app/admin/*Actions.ts`, `actions.ts`), each of which calls `verifyAdminSession()` itself (directly or through a shared helper in the same file; a new action must too) and returns `{ error?: string }` for the UI to show in `Alert`.
 - **`src/lib` holds the domain logic**, one module per concern, shared by admin actions, the portal and the API. Email builders are `*Email.ts`, reading the record's event through `eventCopy.ts`. Document shapes live in `src/lib/types.ts`.
 - **Everything is scoped by `eventId`** and filtered/sorted in memory; there are no composite indexes.
-- **Sends are explicit admin actions**, never side effects of a status change, and every one goes through `ConfirmAction.tsx`.
+- **Sends are explicit admin actions**, never side effects of a status change, and every one goes through `ConfirmAction.tsx`. Accept's confirmation may send the acceptance email too, because its button names it ("Accept and email") and the box can be unticked (`DecisionButtons.tsx`, `acceptThenEmail.ts`); nothing sends on its own when someone confirms.
 
 ## Coding conventions
 
