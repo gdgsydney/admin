@@ -1,7 +1,8 @@
 import { redirect } from 'next/navigation';
 
-// The admin's front door. Its DevFest pages live under /admin/devfest (moved 2026-11-14);
-// signing in still lands on talk proposals, as it always has.
+// The admin's front door: the Community overview, which leads with what's waiting for a
+// decision across every event and links to each queue. It used to land on DevFest talk
+// proposals, which sit idle for most of the year.
 export default function AdminHomePage() {
-  redirect('/admin/devfest/proposals');
+  redirect('/admin/analytics');
 }
