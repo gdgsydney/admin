@@ -23,6 +23,7 @@ import ConfirmAction from './ConfirmAction';
 import SidePanel from './SidePanel';
 import { Chip, StatusLabel } from './Chips';
 import DecisionButtons from './DecisionButtons';
+import { acceptThenEmail } from './acceptThenEmail';
 import { ExpandButton, MoreIcon, RAIL_CLASSES, RAIL_ICON_CLASSES, RAIL_PILL_CLASSES, RAIL_TEXT_BUTTON_CLASSES } from './RailButtons';
 import AdminSearch from './AdminSearch';
 import { proposalStatus } from './recordStatus';
@@ -438,6 +439,16 @@ function SubmissionRow({ submission, onError, selected, onToggleSelect, bulkActi
     });
   }
 
+  function handleAccept(sendEmail: boolean) {
+    startTransition(async () => {
+      const result = await acceptThenEmail(
+        () => promoteSubmission(submission.id),
+        sendEmail ? () => sendAcceptanceEmail(submission.id) : null
+      );
+      if (result.error) onError(result.error);
+    });
+  }
+
   useEffect(() => {
     if (!moreOpen) return;
 
@@ -771,8 +782,9 @@ function SubmissionRow({ submission, onError, selected, onToggleSelect, bulkActi
               disabled={isPending || bulkActionsPending}
               accept={{
                 message: `Accept ${submission.name}'s talk?`,
-                detail: 'It joins the lineup, and their speaker profile is created or reused. No email is sent yet: send the acceptance email when you\'re ready.',
-                onConfirm: () => handleAction(promoteSubmission),
+                detail: 'It joins the lineup, and their speaker profile is created or reused. No email is sent: send the acceptance email when you\'re ready.',
+                emailDetail: 'It joins the lineup, their speaker profile is created or reused, and they get the acceptance email, asking them to confirm within 6 days.',
+                onConfirm: handleAccept,
               }}
               reject={{
                 message: `Mark ${submission.name}'s talk as not selected?`,
@@ -851,6 +863,16 @@ function SubmissionListRow({ submission, onError, selected, onToggleSelect, bulk
     });
   }
 
+  function handleAccept(sendEmail: boolean) {
+    startTransition(async () => {
+      const result = await acceptThenEmail(
+        () => promoteSubmission(submission.id),
+        sendEmail ? () => sendAcceptanceEmail(submission.id) : null
+      );
+      if (result.error) onError(result.error);
+    });
+  }
+
   function handleRowClick(event: React.MouseEvent<HTMLLIElement>) {
     const target = event.target as HTMLElement;
     if (target.closest('button, a, input, textarea, select, [role="menu"], [role="dialog"], [role="alertdialog"]')) return;
@@ -867,8 +889,9 @@ function SubmissionListRow({ submission, onError, selected, onToggleSelect, bulk
         disabled={disabled}
         accept={{
           message: `Accept ${submission.name}'s talk?`,
-          detail: 'It joins the lineup, and their speaker profile is created or reused. No email is sent yet: send the acceptance email when you\'re ready.',
-          onConfirm: () => handleAction(promoteSubmission),
+          detail: 'It joins the lineup, and their speaker profile is created or reused. No email is sent: send the acceptance email when you\'re ready.',
+          emailDetail: 'It joins the lineup, their speaker profile is created or reused, and they get the acceptance email, asking them to confirm within 6 days.',
+          onConfirm: handleAccept,
         }}
         reject={{
           message: `Mark ${submission.name}'s talk as not selected?`,

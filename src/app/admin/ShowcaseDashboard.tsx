@@ -20,6 +20,7 @@ import type { ReviewerNote, ShowcaseStage, ShowcaseStatus, ShowcaseSubmission } 
 import { useMobileBarHidden } from './MobileBarContext';
 import ConfirmAction from './ConfirmAction';
 import DecisionButtons from './DecisionButtons';
+import { acceptThenEmail } from './acceptThenEmail';
 import { ExpandButton, MoreIcon, RAIL_CLASSES, RAIL_ICON_CLASSES, RAIL_PILL_CLASSES, RAIL_TEXT_BUTTON_CLASSES } from './RailButtons';
 import AdminSearch from './AdminSearch';
 import FilterChipRow from './FilterChipRow';
@@ -113,6 +114,16 @@ function ShowcaseRow({ entry, onError }: ShowcaseRowProps) {
   function handleAction(action: (id: string) => Promise<{ error?: string }>) {
     startTransition(async () => {
       const result = await action(entry.id);
+      if (result.error) onError(result.error);
+    });
+  }
+
+  function handleAccept(sendEmail: boolean) {
+    startTransition(async () => {
+      const result = await acceptThenEmail(
+        () => acceptShowcaseEntry(entry.id),
+        sendEmail ? () => sendShowcaseAcceptanceEmail(entry.id) : null
+      );
       if (result.error) onError(result.error);
     });
   }
@@ -388,8 +399,9 @@ function ShowcaseRow({ entry, onError }: ShowcaseRowProps) {
               disabled={isPending}
               accept={{
                 message: `Accept ${entry.projectName} into the showcase?`,
-                detail: `No email is sent yet: send ${entry.name} the acceptance email when you're ready.`,
-                onConfirm: () => handleAction(acceptShowcaseEntry),
+                detail: `No email is sent: send ${entry.name} the acceptance email when you're ready.`,
+                emailDetail: `${entry.name} gets the acceptance email, asking them to confirm within 2 days.`,
+                onConfirm: handleAccept,
               }}
               reject={{
                 message: `Turn down ${entry.projectName}?`,

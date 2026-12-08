@@ -21,6 +21,7 @@ import { useRouter } from 'next/navigation';
 import Select from '@/components/Select';
 import ConfirmAction from './ConfirmAction';
 import DecisionButtons from './DecisionButtons';
+import { acceptThenEmail } from './acceptThenEmail';
 import { ExpandButton, MoreIcon, RAIL_CLASSES, RAIL_ICON_CLASSES, RAIL_PILL_CLASSES, RAIL_TEXT_BUTTON_CLASSES } from './RailButtons';
 import AdminSearch from './AdminSearch';
 import FilterChipRow from './FilterChipRow';
@@ -109,6 +110,16 @@ function VolunteerRow({ volunteer, onError }: VolunteerRowProps) {
   function handleAction(action: (id: string) => Promise<{ error?: string }>) {
     startTransition(async () => {
       const result = await action(volunteer.id);
+      if (result.error) onError(result.error);
+    });
+  }
+
+  function handleAccept(sendEmail: boolean) {
+    startTransition(async () => {
+      const result = await acceptThenEmail(
+        () => acceptVolunteer(volunteer.id),
+        sendEmail ? () => sendVolunteerAcceptanceEmail(volunteer.id) : null
+      );
       if (result.error) onError(result.error);
     });
   }
@@ -318,8 +329,9 @@ function VolunteerRow({ volunteer, onError }: VolunteerRowProps) {
             disabled={isPending}
             accept={{
               message: `Accept ${volunteer.name} onto the crew?`,
-              detail: 'They move to the crew roster. No email is sent yet: send the acceptance email when you\'re ready.',
-              onConfirm: () => handleAction(acceptVolunteer),
+              detail: 'They move to the crew roster. No email is sent: send the acceptance email when you\'re ready.',
+              emailDetail: 'They move to the crew roster and get the acceptance email, asking them to confirm within 2 days.',
+              onConfirm: handleAccept,
             }}
             reject={{
               message: `Turn down ${volunteer.name}'s signup?`,

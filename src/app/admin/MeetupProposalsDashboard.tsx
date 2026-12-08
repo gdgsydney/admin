@@ -21,7 +21,8 @@ import {
 import type { MeetupFormat, MeetupProposal, MeetupProposalStatus, ReviewerNote } from '@/lib/types';
 import { useMobileBarHidden } from './MobileBarContext';
 import ConfirmAction from './ConfirmAction';
-import DecisionButtons from './DecisionButtons';
+import DecisionButtons, { ACCEPT_EMAIL_LABEL } from './DecisionButtons';
+import { acceptThenEmail } from './acceptThenEmail';
 import { ExpandButton, MoreIcon, RAIL_CLASSES, RAIL_ICON_CLASSES, RAIL_PILL_CLASSES, RAIL_TEXT_BUTTON_CLASSES } from './RailButtons';
 import FilterChipRow from './FilterChipRow';
 import Select from '@/components/Select';
@@ -142,6 +143,8 @@ function MeetupProposalRow({ proposal, events, eventNames, onError }: MeetupProp
   const [isPending, startTransition] = useTransition();
   // Accepting asks which event; taking an accepted talk back asks first, since its talk goes.
   const [choosingEvent, setChoosingEvent] = useState(false);
+  // Choosing the event is Accept's confirmation here, so the email option sits in the chooser.
+  const [emailOnAccept, setEmailOnAccept] = useState(true);
   const [confirmingTakeBack, setConfirmingTakeBack] = useState<null | 'pending' | 'archived'>(null);
   const isAccepted = proposal.status === 'accepted';
   const [notesOpen, setNotesOpen] = useState(false);
@@ -156,7 +159,10 @@ function MeetupProposalRow({ proposal, events, eventNames, onError }: MeetupProp
   function handleAccept(eventId: string) {
     setChoosingEvent(false);
     startTransition(async () => {
-      const result = await acceptMeetupProposal(proposal.id, eventId);
+      const result = await acceptThenEmail(
+        () => acceptMeetupProposal(proposal.id, eventId),
+        emailOnAccept ? () => sendMeetupAcceptanceEmail(proposal.id) : null
+      );
       if (result.error) onError(result.error);
     });
   }
@@ -374,7 +380,14 @@ function MeetupProposalRow({ proposal, events, eventNames, onError }: MeetupProp
               acceptTrigger={(buttonClassName) => (
                 <button
                   type="button"
-                  onClick={() => (events.length > 0 ? setChoosingEvent((open) => !open) : onError('There\'s no upcoming general event to accept this into. Create one in Events first.'))}
+                  onClick={() => {
+                    if (events.length === 0) {
+                      onError('There\'s no upcoming general event to accept this into. Create one in Events first.');
+                      return;
+                    }
+                    if (!choosingEvent) setEmailOnAccept(true);
+                    setChoosingEvent((open) => !open);
+                  }}
                   disabled={isPending}
                   aria-expanded={choosingEvent}
                   aria-label={`Accept ${proposal.name}'s meetup proposal: ${proposal.talkTitle}, choosing which event`}
@@ -431,6 +444,16 @@ function MeetupProposalRow({ proposal, events, eventNames, onError }: MeetupProp
       {choosingEvent && (
         <div className="mt-3 pt-3 border-t border-white/10">
           <p className="text-xs font-bold text-white/65 mb-2">Accept into which event?</p>
+          <label className="mb-3 flex items-center gap-2 text-sm text-off-white cursor-pointer">
+            <input
+              type="checkbox"
+              checked={emailOnAccept}
+              onChange={(event) => setEmailOnAccept(event.target.checked)}
+              aria-label={ACCEPT_EMAIL_LABEL}
+              className="h-4 w-4 accent-google-blue focus:outline-none focus:ring-2 focus:ring-google-blue"
+            />
+            {ACCEPT_EMAIL_LABEL}
+          </label>
           <div className="flex flex-wrap gap-2">
             {events.map((event) => (
               <button
@@ -438,7 +461,7 @@ function MeetupProposalRow({ proposal, events, eventNames, onError }: MeetupProp
                 type="button"
                 onClick={() => handleAccept(event.id)}
                 disabled={isPending}
-                aria-label={`Accept ${proposal.talkTitle} into ${event.name}`}
+                aria-label={`Accept ${proposal.talkTitle} into ${event.name}${emailOnAccept ? ' and email the speaker' : ''}`}
                 className="text-xs font-bold px-3 py-1.5 rounded-full border border-white/40 text-white/85 hover:border-google-green hover:text-white transition-colors"
               >
                 {event.name}
