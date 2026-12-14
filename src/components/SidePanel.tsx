@@ -7,7 +7,11 @@
 // - `card`: a floating card inset from every edge. Its header stays at the top and the
 //   children lay themselves out with SidePanelBody (scrolls) and SidePanelFooter (stays at the
 //   bottom). The speaker portal's talk forms use it, with their buttons in the footer.
+//
+// A form inside reports itself with useSidePanelForm: while it saves, nothing closes the panel;
+// once something has been typed, closing (Escape, Close, the form's own Cancel) asks first.
 
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import AdminModal from './AdminModal';
 
@@ -23,40 +27,150 @@ interface SidePanelProps {
   children: ReactNode;
 }
 
+interface FormState {
+  isBusy: boolean;
+  hasUnsavedChanges: boolean;
+}
+
+interface SidePanelFormControls {
+  reportState: (state: FormState) => void;
+  requestClose: () => void;
+}
+
+const SidePanelFormContext = createContext<SidePanelFormControls | null>(null);
+
+/** For a form in a side panel: reports whether it is saving or has unsaved changes, and returns
+ *  the close its Cancel should use, which asks before throwing typing away. Outside a side panel
+ *  it returns `onClose` unchanged. */
+export function useSidePanelForm({ isBusy, hasUnsavedChanges }: FormState, onClose: () => void): () => void {
+  const controls = useContext(SidePanelFormContext);
+  useEffect(() => {
+    controls?.reportState({ isBusy, hasUnsavedChanges });
+  }, [controls, isBusy, hasUnsavedChanges]);
+  return controls ? controls.requestClose : onClose;
+}
+
+const confirmButtonBase =
+  'press inline-flex items-center justify-center px-5 py-2 rounded-full text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-surface-raised';
+
 export default function SidePanel({ title, subtitle, onClose, closeOnBackdrop = true, layout = 'sheet', children }: SidePanelProps) {
   const isCard = layout === 'card';
+  const [formState, setFormState] = useState<FormState>({ isBusy: false, hasUnsavedChanges: false });
+  const [isConfirmingDiscard, setIsConfirmingDiscard] = useState(false);
+  const keepEditingButton = useRef<HTMLButtonElement>(null);
+  // Where the speaker was when they asked to close, to put them back if they keep editing.
+  const focusBeforeConfirm = useRef<HTMLElement | null>(null);
+
+  // Read through refs so the controls handed to the form never change identity.
+  const latest = useRef({ formState, onClose });
+  useEffect(() => {
+    latest.current = { formState, onClose };
+  });
+  const requestClose = useCallback(() => {
+    const { formState: current, onClose: close } = latest.current;
+    if (current.isBusy) return;
+    if (current.hasUnsavedChanges) {
+      focusBeforeConfirm.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      setIsConfirmingDiscard(true);
+    } else close();
+  }, []);
+  const controls = useMemo<SidePanelFormControls>(() => ({ reportState: setFormState, requestClose }), [requestClose]);
+
+  // The safe answer gets focus, so a second Escape or Enter keeps what was typed.
+  useEffect(() => {
+    if (isConfirmingDiscard) keepEditingButton.current?.focus();
+  }, [isConfirmingDiscard]);
+
+  function keepEditing() {
+    setIsConfirmingDiscard(false);
+    const previous = focusBeforeConfirm.current;
+    requestAnimationFrame(() => (previous?.isConnected ? previous : document.querySelector<HTMLElement>('dialog[open] [data-autofocus-fallback]'))?.focus());
+  }
+
   return (
-    <AdminModal label={title} onClose={onClose} variant={isCard ? 'card' : 'sheet'} widthClass="sm:max-w-2xl" closeOnBackdrop={closeOnBackdrop}>
+    <AdminModal
+      label={title}
+      onClose={requestClose}
+      isBusy={formState.isBusy}
+      variant={isCard ? 'card' : 'sheet'}
+      widthClass="sm:max-w-2xl"
+      closeOnBackdrop={closeOnBackdrop}
+    >
       <div
         className={
           isCard
-            ? 'shrink-0 flex items-start justify-between gap-4 px-5 sm:px-7 pt-5 sm:pt-6 pb-4 border-b border-white/10'
+            ? 'shrink-0 flex items-start justify-between gap-4 pl-5 sm:pl-7 pr-4 sm:pr-5 pt-5 sm:pt-6 pb-5 border-b border-white/10'
             : 'sticky top-0 z-10 flex items-start justify-between gap-4 px-5 sm:px-6 pt-5 pb-4 bg-black-02/95 backdrop-blur-sm border-b border-white/10'
         }
       >
         <div className="min-w-0">
-          <h2 className="text-lg font-bold text-off-white leading-snug text-balance">{title}</h2>
-          {subtitle && <p className="mt-1 text-sm text-white/70">{subtitle}</p>}
+          {/* Where focus lands as the panel opens, unless the form names a field: the title is
+              read out, and no focus ring appears on Close. */}
+          <h2 tabIndex={-1} data-autofocus-fallback className="text-lg font-bold text-off-white leading-snug text-balance focus:outline-none">
+            {title}
+          </h2>
+          {subtitle && <p className="mt-1 text-sm text-white/70 leading-relaxed text-pretty">{subtitle}</p>}
         </div>
         <button
           type="button"
-          onClick={onClose}
+          onClick={requestClose}
+          disabled={formState.isBusy}
           aria-label="Close the panel"
-          className="press shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-full bg-white/[0.06] text-white/70 hover:bg-white/[0.12] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-google-blue"
+          className="press shrink-0 -mt-1 inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/[0.06] text-white/70 transition-colors hover:bg-white/[0.12] hover:text-white disabled:opacity-40 disabled:pointer-events-none focus:outline-none focus-visible:ring-2 focus-visible:ring-google-blue"
         >
           <svg className="w-4 h-4" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
             <path d="M4.47 4.47a.75.75 0 0 1 1.06 0L8 6.94l2.47-2.47a.75.75 0 1 1 1.06 1.06L9.06 8l2.47 2.47a.75.75 0 1 1-1.06 1.06L8 9.06l-2.47 2.47a.75.75 0 0 1-1.06-1.06L6.94 8 4.47 5.53a.75.75 0 0 1 0-1.06z" />
           </svg>
         </button>
       </div>
-      {isCard ? children : <div className="p-4 sm:p-6">{children}</div>}
+      <SidePanelFormContext.Provider value={controls}>
+        {isCard ? children : <div className="p-4 sm:p-6">{children}</div>}
+      </SidePanelFormContext.Provider>
+
+      {isConfirmingDiscard && (
+        // Over the footer, where the buttons that asked were. AdminModal leaves Escape to an
+        // open alertdialog, so it's handled here: Escape keeps editing.
+        <div
+          role="alertdialog"
+          aria-labelledby="side-panel-discard-question"
+          aria-describedby="side-panel-discard-detail"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') keepEditing();
+          }}
+          className="confirm-panel absolute inset-x-0 bottom-0 z-20 border-t border-white/10 bg-surface-raised px-5 sm:px-7 pt-5 pb-5"
+        >
+          <p id="side-panel-discard-question" className="font-bold text-off-white">Discard what you&rsquo;ve typed?</p>
+          <p id="side-panel-discard-detail" className="mt-1 text-sm text-white/70">Nothing has been sent or saved. Closing now loses it.</p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <button
+              ref={keepEditingButton}
+              type="button"
+              onClick={keepEditing}
+              aria-label="Keep editing"
+              className={`${confirmButtonBase} border border-white/35 text-off-white hover:border-white focus-visible:ring-google-blue`}
+            >
+              Keep editing
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Discard your changes and close the panel"
+              className={`${confirmButtonBase} bg-google-red-deep text-white hover:opacity-85 focus-visible:ring-google-red-light`}
+            >
+              Discard
+            </button>
+          </div>
+        </div>
+      )}
     </AdminModal>
   );
 }
 
-/** The part of a card panel that scrolls. */
+/** The part of a card panel that scrolls. `relative`, so absolutely positioned pieces inside
+ *  (visually hidden radio inputs) scroll with it rather than stretching the card itself, which
+ *  would let focus scroll the header out of view. */
 export function SidePanelBody({ children }: { children: ReactNode }) {
-  return <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 sm:px-7 py-6">{children}</div>;
+  return <div className="side-panel-scroll relative flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 sm:px-7 pt-6 pb-8">{children}</div>;
 }
 
 /** The bottom of a card panel, always in view: a progress line, then the form's buttons. */
@@ -81,7 +195,7 @@ export function FormProgress({ done, total, label }: { done: number; total: numb
         aria-valuemin={0}
         aria-valuemax={total}
         aria-valuenow={done}
-        aria-valuetext={`${done} of ${total}`}
+        aria-valuetext={`${done} of ${total} ${label.toLowerCase()}`}
         className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10"
       >
         <div
@@ -89,8 +203,12 @@ export function FormProgress({ done, total, label }: { done: number; total: numb
           style={{ width: `${percent}%` }}
         />
       </div>
-      <p className={`shrink-0 text-xs ${isComplete ? 'text-google-green-light' : 'text-white/60'}`}>
-        {done} of {total} {label.toLowerCase()}
+      {/* The bar's own value says this to a screen reader. */}
+      <p aria-hidden="true" className={`shrink-0 text-xs ${isComplete ? 'text-google-green-light' : 'text-white/60'}`}>
+        <span className="font-mono tabular-nums">
+          {done}/{total}
+        </span>{' '}
+        {label.toLowerCase()}
       </p>
     </div>
   );

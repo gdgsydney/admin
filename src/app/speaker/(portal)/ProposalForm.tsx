@@ -12,7 +12,7 @@ import { findSavedTalkError, type SavedTalkFields } from '@/lib/portalLabels';
 import type { MeetupFormat } from '@/lib/types';
 import { saveTalkForLater, submitPortalProposal, updatePortalProposal } from './actions';
 import Select from '@/components/Select';
-import { FormProgress, SidePanelBody, SidePanelFooter } from '@/components/SidePanel';
+import { FormProgress, SidePanelBody, SidePanelFooter, useSidePanelForm } from '@/components/SidePanel';
 import MeetupMonthPicker from '@/components/MeetupMonthPicker';
 import type { MeetupAvailability } from '@/lib/meetupMonths';
 
@@ -206,6 +206,10 @@ export default function ProposalForm({ profiles, openDevfest, savedTalks, initia
   const [isPending, startTransition] = useTransition();
   const dismissAlert = useCallback(() => setAlertMessage(null), []);
   const successBox = useRef<HTMLDivElement>(null);
+  // Anything typed or chosen since the form opened (or since it was saved for later), which
+  // closing the panel would lose: the panel asks before it goes.
+  const [hasEdits, setHasEdits] = useState(false);
+  const requestClose = useSidePanelForm({ isBusy: isPending, hasUnsavedChanges: hasEdits && !submitted }, onClose);
 
   const profile = profiles.find((candidate) => candidate.id === profileId) ?? null;
   // "About you" starts folded away when it would only repeat a profile that already has a bio.
@@ -323,6 +327,7 @@ export default function ProposalForm({ profiles, openDevfest, savedTalks, initia
       else {
         setSavedTalkId(result.savedTalkId);
         setSavedMessage('Saved under Saved talks. Nothing has been sent.');
+        setHasEdits(false);
         router.refresh();
       }
     });
@@ -487,7 +492,7 @@ export default function ProposalForm({ profiles, openDevfest, savedTalks, initia
 
   return (
     <>
-      <form onSubmit={handleSubmit} noValidate className="flex-1 min-h-0 flex flex-col">
+      <form onSubmit={handleSubmit} onChange={() => setHasEdits(true)} noValidate className="flex-1 min-h-0 flex flex-col">
         <SidePanelBody>
           <div className="space-y-12">
             {editing ? (
@@ -633,7 +638,7 @@ export default function ProposalForm({ profiles, openDevfest, savedTalks, initia
           <button
             type="button"
             disabled={isPending}
-            onClick={onClose}
+            onClick={requestClose}
             aria-label={isEditing ? 'Close the form without saving your changes' : 'Close the proposal form without sending'}
             className={`${secondaryButton} text-base px-6 py-2.5`}
           >

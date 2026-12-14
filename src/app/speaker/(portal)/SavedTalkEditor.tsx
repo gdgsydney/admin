@@ -4,7 +4,7 @@ import { useCallback, useRef, useState, useTransition, type FormEvent } from 're
 import FormattingHelp from '@/components/FormattingHelp';
 import { useRouter } from 'next/navigation';
 import Alert from '@/components/Alert';
-import { FormProgress, SidePanelBody, SidePanelFooter } from '@/components/SidePanel';
+import { FormProgress, SidePanelBody, SidePanelFooter, useSidePanelForm } from '@/components/SidePanel';
 import { errorClass, hintClass, inputError, inputNormal, labelClass } from '@/lib/formStyles';
 import { findSavedTalkError, SAVED_TALK_LIMITS, type SavedTalkFields } from '@/lib/portalLabels';
 import { deleteSavedTalk, saveTalkForLater } from './actions';
@@ -34,6 +34,9 @@ export default function SavedTalkEditor({ savedTalkId, initialFields, proposedCo
   const [isPending, startTransition] = useTransition();
   const dismissAlert = useCallback(() => setAlertMessage(null), []);
   const titleInput = useRef<HTMLInputElement>(null);
+  // Closing with something typed asks first (SidePanel); a save or delete closes it anyway.
+  const [hasEdits, setHasEdits] = useState(false);
+  const requestClose = useSidePanelForm({ isBusy: isPending, hasUnsavedChanges: hasEdits }, onCancel);
 
   const filledCount = [fields.talkTitle, fields.abstract, fields.audience].filter((value) => value.trim()).length;
 
@@ -82,7 +85,7 @@ export default function SavedTalkEditor({ savedTalkId, initialFields, proposedCo
 
   return (
     <>
-      <form onSubmit={handleSave} noValidate className="flex-1 min-h-0 flex flex-col">
+      <form onSubmit={handleSave} onChange={() => setHasEdits(true)} noValidate className="flex-1 min-h-0 flex flex-col">
         <SidePanelBody>
           <div className="space-y-6">
             <div>
@@ -132,7 +135,7 @@ export default function SavedTalkEditor({ savedTalkId, initialFields, proposedCo
           <button type="submit" disabled={isPending} aria-label="Save this talk" className={primaryButton}>
             {isPending ? 'Saving…' : 'Save talk'}
           </button>
-          <button type="button" disabled={isPending} onClick={onCancel} aria-label={savedTalkId ? 'Cancel editing this talk' : 'Cancel adding a talk'} className={secondaryButton}>
+          <button type="button" disabled={isPending} onClick={requestClose} aria-label={savedTalkId ? 'Cancel editing this talk' : 'Cancel adding a talk'} className={secondaryButton}>
             Cancel
           </button>
           {savedTalkId && (
