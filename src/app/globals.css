@@ -352,6 +352,59 @@ body {
   }
 }
 
+/* Leaving, both side panels go back the way they came, quicker than they arrived and
+   accelerating away on Material's emphasised-accelerate curve, which moves from the first frame
+   rather than hesitating (SidePanel plays this before it unmounts). The page lightens with them. Later
+   than the [open] rules, so it replaces the entrance rather than queueing behind it. */
+.sheet-panel[data-closing],
+.card-panel[data-closing] {
+  pointer-events: none;
+}
+
+.sheet-panel[data-closing] {
+  animation: sheet-out 0.2s cubic-bezier(0.3, 0, 0.8, 0.15) forwards;
+}
+
+.card-panel[data-closing] {
+  animation: card-panel-out 0.2s cubic-bezier(0.3, 0, 0.8, 0.15) forwards;
+}
+
+.sheet-panel[data-closing]::backdrop,
+.card-panel[data-closing]::backdrop {
+  animation: modal-backdrop-out 0.2s cubic-bezier(0.3, 0, 0.8, 0.15) forwards;
+}
+
+@keyframes card-panel-out {
+  to {
+    transform: translateX(calc(100% + 1rem));
+  }
+}
+
+@keyframes sheet-out {
+  to {
+    opacity: 0;
+    transform: translateX(48px);
+  }
+}
+
+@keyframes modal-backdrop-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes panel-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes panel-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
 /* Its scrolling body: a thin scrollbar in the page's greys, not the browser's own. */
 .side-panel-scroll {
   scrollbar-width: thin;
@@ -465,6 +518,18 @@ body {
 
   .press:active:not(:disabled) {
     transform: none;
+  }
+
+  /* The side panels don't travel: they fade in and out, so opening and closing still reads.
+     !important and a class, to outrank the blanket 0.01ms below. */
+  .sheet-panel[open],
+  .card-panel[open] {
+    animation: panel-fade-in 0.2s ease-out backwards !important;
+  }
+
+  .sheet-panel[data-closing],
+  .card-panel[data-closing] {
+    animation: panel-fade-out 0.15s ease-in forwards !important;
   }
 
   * {
