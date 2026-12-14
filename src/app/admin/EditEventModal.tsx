@@ -17,7 +17,7 @@ import {
 import { isoToWallTime } from '@/lib/zonedTime';
 import type { EventFlowKey, EventPrivateLinkKey, EventVenue, GdgEventType } from '@/lib/types';
 import Select from '@/components/Select';
-import AdminModal from './AdminModal';
+import AdminModal from '@/components/AdminModal';
 
 interface Props {
   // Null to create a new event.

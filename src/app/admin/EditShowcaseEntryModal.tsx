@@ -5,7 +5,7 @@ import { updateShowcaseEntry, type ShowcaseEditableFields } from './showcaseActi
 import { SHOWCASE_STAGE_LABELS } from '@/lib/showcaseLabels';
 import type { ShowcaseSubmission } from '@/lib/types';
 import Select from '@/components/Select';
-import AdminModal from './AdminModal';
+import AdminModal from '@/components/AdminModal';
 
 interface Props {
   entry: ShowcaseSubmission;

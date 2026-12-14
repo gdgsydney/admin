@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import AdminModal from './AdminModal';
+import AdminModal from '@/components/AdminModal';
 import Image from 'next/image';
 import Alert from '@/components/Alert';
 import SpeakerCard from '@/components/SpeakerCard';

@@ -23,7 +23,7 @@ import type { InvitablePastVolunteer } from '@/lib/volunteerInvite';
 import ConfirmAction from './ConfirmAction';
 import AdminSearch from './AdminSearch';
 import FilterChipRow from './FilterChipRow';
-import SidePanel from './SidePanel';
+import SidePanel from '@/components/SidePanel';
 import { Chip, StatusLabel } from './Chips';
 import { PANEL_PILL_CLASSES, PANEL_TEXT_BUTTON_CLASSES } from './RailButtons';
 import { acceptedStatus, type RecordStatus } from './recordStatus';
