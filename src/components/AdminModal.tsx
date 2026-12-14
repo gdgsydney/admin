@@ -20,8 +20,10 @@ interface AdminModalProps {
   /** Tailwind max-width for the panel, e.g. `max-w-xl`. */
   widthClass?: string;
   /** `bare` drops the panel's fill and edge, for content that brings its own (the speaker card
-   *  preview). `sheet` is the side panel (SidePanel.tsx): full height against the right edge. */
-  variant?: 'panel' | 'bare' | 'sheet';
+   *  preview). `sheet` is the side panel (SidePanel.tsx): full height against the right edge.
+   *  `card` is the side panel as a floating card, inset from every edge, that scrolls inside
+   *  itself so a footer can stay put (the speaker portal's forms). */
+  variant?: 'panel' | 'bare' | 'sheet' | 'card';
   /** A click on the backdrop closes it too. Off for forms, where it would lose what was typed. */
   closeOnBackdrop?: boolean;
   children: ReactNode;
@@ -81,7 +83,11 @@ export default function AdminModal({ label, onClose, isBusy = false, widthClass 
         if (closeOnBackdrop && !isBusy && event.target === event.currentTarget) onClose();
       }}
       className={
-        variant === 'sheet'
+        variant === 'card'
+          ? // open:flex, not flex: a plain display class would show the dialog while closed.
+            `sheet-panel fixed inset-2 sm:inset-y-4 sm:right-4 sm:left-auto m-0 h-auto max-h-none w-auto max-w-none sm:w-[calc(100%-2rem)] ${widthClass} open:flex flex-col overflow-hidden p-0 text-off-white
+             bg-surface rounded-3xl border border-white/10 shadow-[0_0_64px_rgba(0,0,0,0.6)] backdrop:bg-black/50`
+          : variant === 'sheet'
           ? `sheet-panel fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full ${widthClass} overflow-y-auto overscroll-contain p-0 text-off-white
              bg-black-02 border-l border-white/10 sm:rounded-l-3xl shadow-[0_0_64px_rgba(0,0,0,0.6)] backdrop:bg-black/50`
           : `modal-panel w-[calc(100%-2rem)] ${widthClass} max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain m-auto p-0 text-off-white backdrop:bg-black/70
