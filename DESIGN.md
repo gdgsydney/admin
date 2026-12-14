@@ -276,7 +276,7 @@ Flat by default: depth comes from tone (Black 02, then `surface`, then `surface-
 - **Floating alert** (Tailwind `shadow-xl`): the bottom-left error alert.
 - **Floating menu** (`box-shadow: 0 12px 32px rgba(0,0,0,0.45)`): the admin's More menus and the dropdown's open list, which float over the content they belong to.
 - **Modal** (`box-shadow: 0 24px 64px rgba(0,0,0,0.55)`): the admin's modal (`AdminModal.tsx`).
-- **Side panel** (`box-shadow: 0 0 64px rgba(0,0,0,0.6)`): the sheet an admin table row opens, and the floating card a portal talk form opens (`src/components/SidePanel.tsx`, drawn by `AdminModal.tsx`'s sheet variant).
+- **Side panel** (`box-shadow: 0 0 64px rgba(0,0,0,0.6)`): the sheet an admin table row opens. The portal's floating card version takes the modal's shadow (`0 24px 64px rgba(0,0,0,0.55)`), since it floats free of the edge (`src/components/SidePanel.tsx`, drawn by `AdminModal.tsx`'s sheet variant).
 
 ### Named Rules
 **The Only Thing That Hangs Rule.** Only the badge casts a shadow. Panels, cards, strips and rows stay flat and separate by tone. Things floating for a moment (alert, menus, dropdown, modal, side panel) are the exception.
@@ -300,7 +300,7 @@ Every button and chip is a full pill. Containers step down in radius as they shr
 
 ### Cards / Containers
 - **Stage panel:** the badge editor, shaped like the agenda card; takes its place with the stage morph and puts focus in its first field.
-- **Side panel:** the talk forms (propose, edit a proposal or talk, add or edit a saved talk), in `SidePanel.tsx`'s card layout: a `surface` card on the right, 16px from every edge (8px on phones), 24px corners. The heading stays at the top with the form's title and a line on what happens; the fields scroll; the footer stays at the bottom with a progress bar over the buttons. The bar counts the required answers filled (the same list sending checks; for a saved talk, title, abstract and audience), Blue while partial and Green when complete, with the count written beside it ("2 of 5 required answers"). A click outside doesn't close it (it would lose what was typed); Escape and Close do. A saved-talk form opens on its title field (`data-autofocus`); focus goes back to the button that opened it. The admin's side panel keeps the edge-to-edge sheet.
+- **Side panel:** the talk forms (propose, edit a proposal or talk, add or edit a saved talk), in `SidePanel.tsx`'s card layout: a `surface` card on the right, 16px from every edge (8px on phones), 24px corners. The heading stays at the top with the form's title and a line on what happens; the fields scroll; the footer stays at the bottom with a progress bar over the buttons. The bar counts the required answers filled (the same list sending checks; for a saved talk, title, abstract and audience), Blue while partial and Green when complete, with the count written beside it ("2 of 5 required answers"). A click outside doesn't close it. Escape, Close and the form's Cancel do, but once anything has been typed they first ask "Discard what you've typed?" in a `surface-raised` strip over the footer, with Keep editing (focused, and what a second Escape does) and Discard (Red 600); keeping returns focus to where the speaker was. While a save runs nothing closes it. It opens with focus on its heading, with no ring (code-focused `tabindex="-1"` elements never draw one), or on the form's first field when the form names one (`data-autofocus`, the saved-talk title); on closing, focus goes back to the button that opened it. The count beside the bar is mono ("2/5 required answers"). The admin's side panel keeps the edge-to-edge sheet.
 - **Needs you strip:** phones only, above the badge whenever a spot waits: "You're in. Confirm your spot.", each talk with its event, a green deadline and Confirm. On wide screens the agenda card opens on that talk instead.
 - **Success box:** 10% green tint, green title. **Inline callout:** 15% white outline, no fill.
 
@@ -373,7 +373,7 @@ One curve, `--ease-settle: cubic-bezier(0.16, 1, 0.3, 1)`: 150 to 300ms for stat
 - **Ruler arrival:** the today line draws up, then markers pop in, staggered.
 - **Stage morph:** choosing a talk or opening or closing the badge editor is a view transition of the stage alone (`agenda-stage`); the rest of the page doesn't move. No view transitions means an instant swap.
 - **Rows** rise and fade in, staggered and capped at the sixth.
-- **Modal, side panel and confirmation** settle in (the side panel slides from the right edge); all with `backwards` fill, so no leftover transform traps the fixed-position Alert.
+- **Modal, side panel and confirmation** settle in (the side panel slides from the right edge; the portal's card glides in from off screen, opaque from its first frame so the page never shows through); all with `backwards` fill, so no leftover transform traps the fixed-position Alert.
 - **Reduced motion:** no swing, tilt, travel, stagger, draw, pop, morph or press scale; everything else is cut to 0.01ms, and scrolling to a panel is instant.
 
 ## Do's and Don'ts
