@@ -274,33 +274,6 @@ body {
   to { opacity: 0; }
 }
 
-/* Panels open and close by animating their height to and from its natural size: the grid
-   row runs from 0fr to 1fr, so nothing has to be measured, and the content below glides
-   rather than jumps. AnimatedPanel keeps a closing panel mounted until this finishes. */
-.panel-reveal {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  transition:
-    grid-template-rows 0.42s var(--ease-settle),
-    opacity 0.26s var(--ease-settle);
-}
-
-.panel-reveal[data-open='true'] {
-  grid-template-rows: 1fr;
-  opacity: 1;
-}
-
-.panel-reveal > * {
-  min-height: 0;
-  overflow: hidden;
-}
-
-/* Closing is quicker than opening: the speaker has finished with it. */
-.panel-reveal[data-open='false'] {
-  transition-duration: 0.3s, 0.18s;
-}
-
 /* The dropdown's open list (src/components/Select.tsx) settles 4px toward its field as it
    fades in: down from above when it opens below the field, up when it opens above. */
 .select-list {
