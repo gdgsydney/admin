@@ -242,7 +242,7 @@ Google Sans for every word people read, Bold for headings and actions, Regular f
 - **Headline** (700, clamp(1.75rem, 4vw, 2.25rem), 1.25, -0.01em): the page's h1: "Your agenda", "Sign in to speak with us." (the sign-in page grows faster, at 6vw).
 - **Card title** (700, clamp(1.5rem, 3vw, 2.25rem), 1.12, -0.01em): the talk's title on the agenda card and the empty-year card's line. Balanced wrapping; white at 80% once the talk is over.
 - **Badge name** (700, 1.5rem, 1.25): the speaker's name on the badge. A paragraph, not a heading, because the badge sits before the page's h1.
-- **Title** (700, 1.25rem): panel headings ("Edit your badge", "Propose a talk").
+- **Title** (700, 1.25rem): the badge editor's heading ("Edit your badge"). The side panel's heading ("Propose a talk") is 1.125rem.
 - **Agenda heading** (700, 1.125rem): the Saved talks heading and the "Needs you" strip's heading.
 - **Row title** (700, 1rem, 1.375): a talk's title in a saved-talk row or the "Needs you" strip.
 - **Body** (400, 1rem, 1.625): prose and form values. Body small (0.875rem) for secondary lines, notes and the badge bio.
@@ -261,7 +261,7 @@ A centred container with the gutter: `72rem` for the dashboard, `42rem` for sing
 
 The dashboard is one column on phones: the "Needs you" strip (phones only), the badge with Edit badge and Propose a talk under it, then "Your agenda". From 1024px it is two columns (badge 340px, agenda the rest, 80px apart); the badge is sticky only when the window is at least 820px tall. With nothing on the year, the empty card's button is the only Propose a talk.
 
-The agenda column is one stage, top to bottom: the year ruler at full width, the agenda card joined to the selected marker by a drop line, the other talks as a wrapping row of pills, then Saved talks. Forms (edit badge, propose, edit proposal) take the card's place one at a time, and the page scrolls to them only if their top is off screen.
+The agenda column is one stage, top to bottom: the year ruler at full width, the agenda card joined to the selected marker by a drop line, the other talks as a wrapping row of pills, then Saved talks. Editing the badge takes the card's place, beside the badge it previews, and the page scrolls to it only if its top is off screen. Talk forms (propose, edit a proposal or accepted talk, add or edit a saved talk) open in the side panel on the right instead, so the agenda stays put behind them. One form at a time.
 
 Saved talks use a row grid: a narrow label column, then the content, rows split by a 10% white rule.
 
@@ -276,14 +276,14 @@ Flat by default: depth comes from tone (Black 02, then `surface`, then `surface-
 - **Floating alert** (Tailwind `shadow-xl`): the bottom-left error alert.
 - **Floating menu** (`box-shadow: 0 12px 32px rgba(0,0,0,0.45)`): the admin's More menus and the dropdown's open list, which float over the content they belong to.
 - **Modal** (`box-shadow: 0 24px 64px rgba(0,0,0,0.55)`): the admin's modal (`AdminModal.tsx`).
-- **Side panel** (`box-shadow: 0 0 64px rgba(0,0,0,0.6)`): the sheet a table row opens (`SidePanel.tsx`, drawn by `AdminModal.tsx`'s sheet variant).
+- **Side panel** (`box-shadow: 0 0 64px rgba(0,0,0,0.6)`): the sheet an admin table row or a portal talk form opens (`src/components/SidePanel.tsx`, drawn by `AdminModal.tsx`'s sheet variant).
 
 ### Named Rules
 **The Only Thing That Hangs Rule.** Only the badge casts a shadow. Panels, cards, strips and rows stay flat and separate by tone. Things floating for a moment (alert, menus, dropdown, modal, side panel) are the exception.
 
 ## Shapes
 
-Every button and chip is a full pill. Containers step down in radius as they shrink: badge, agenda card and the form in its place at 28px; panels, editors and the "Needs you" strip at 24px; the badge photo at 22px; option cards and callouts at 16px; the alert at 12px; inputs and skeleton bars at 8px. The year ruler is all round ends.
+Every button and chip is a full pill. Containers step down in radius as they shrink: badge, agenda card and the badge editor in its place at 28px; panels, editors and the "Needs you" strip at 24px; the badge photo at 22px; option cards and callouts at 16px; the alert at 12px; inputs and skeleton bars at 8px. The year ruler is all round ends.
 
 ## Components
 
@@ -299,8 +299,8 @@ Every button and chip is a full pill. Containers step down in radius as they shr
 - Badge links (LinkedIn, GitHub, Website) are outline pills.
 
 ### Cards / Containers
-- **Stage panel:** the dashboard's forms, shaped like the agenda card; takes its place with the stage morph and focuses its heading.
-- **Section panel:** saved-talk editors, opening with the panel reveal.
+- **Stage panel:** the badge editor, shaped like the agenda card; takes its place with the stage morph and puts focus in its first field.
+- **Side panel:** the talk forms (propose, edit a proposal or talk, add or edit a saved talk), in the admin's `SidePanel.tsx` sheet on the right, full screen on phones. Its heading carries the form's title and a line on what happens; a click outside doesn't close it (it would lose what was typed), Escape and Close do. A saved-talk form opens on its title field (`data-autofocus`); focus goes back to the button that opened it.
 - **Needs you strip:** phones only, above the badge whenever a spot waits: "You're in. Confirm your spot.", each talk with its event, a green deadline and Confirm. On wide screens the agenda card opens on that talk instead.
 - **Success box:** 10% green tint, green title. **Inline callout:** 15% white outline, no fill.
 
@@ -371,16 +371,16 @@ One curve, `--ease-settle: cubic-bezier(0.16, 1, 0.3, 1)`: 150 to 300ms for stat
 - **Badge swing:** once per visit (sessionStorage), a damped pendulum drop to rest; otherwise a short rise and fade.
 - **Tilt and sheen:** fine pointers only, up to 7deg toward the pointer. Never on a badge holding a form.
 - **Ruler arrival:** the today line draws up, then markers pop in, staggered.
-- **Stage morph:** choosing a talk or opening or closing a form is a view transition of the stage alone (`agenda-stage`); the rest of the page doesn't move. No view transitions means an instant swap.
-- **Rows** rise and fade in, staggered and capped at the sixth; **section panels** animate their height open and closed (`AnimatedPanel.tsx`).
-- **Admin:** modal, side panel and confirmation settle in; all with `backwards` fill, so no leftover transform traps the fixed-position Alert.
+- **Stage morph:** choosing a talk or opening or closing the badge editor is a view transition of the stage alone (`agenda-stage`); the rest of the page doesn't move. No view transitions means an instant swap.
+- **Rows** rise and fade in, staggered and capped at the sixth.
+- **Modal, side panel and confirmation** settle in (the side panel slides from the right edge); all with `backwards` fill, so no leftover transform traps the fixed-position Alert.
 - **Reduced motion:** no swing, tilt, travel, stagger, draw, pop, morph or press scale; everything else is cut to 0.01ms, and scrolling to a panel is instant.
 
 ## Do's and Don'ts
 
 ### Do:
 - **Do** build depth from the `surface` and `surface-raised` greys on Black 02, never translucent white cards.
-- **Do** open dashboard forms in the agenda card's place with the stage morph, never stacked above it.
+- **Do** open the badge editor in the agenda card's place with the stage morph, and talk forms in the side panel; never stack a form above the card.
 - **Do** put field errors under the field and server errors in the bottom-left alert.
 - **Do** use skeletons shaped like what they stand in for.
 

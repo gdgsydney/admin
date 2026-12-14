@@ -13,7 +13,7 @@ What the app is now and what is left to do. The history is in git (`git log -- P
 ### Public (all `noindex` except `/privacy`, reached by link only)
 - `/`: chooses speaker sign-in (`/speaker`) or organiser sign-in (`/admin`)
 - `/privacy`: the only page in the sitemap; covers the data this app holds
-- `/speaker`: the speaker portal (below); `/speaker/sign-in` and `/speaker/sign-in/verify` are its only other pages. Profile edits, proposing and saved talks all open in place (`?edit=<speakerId>`, `?propose`, `?propose=<savedTalkId>`)
+- `/speaker`: the speaker portal (below); `/speaker/sign-in` and `/speaker/sign-in/verify` are its only other pages. Badge edits open in place of the agenda card (`?edit=<speakerId>`); proposing, editing a proposal and saved talks open in a side panel on the right (`?propose`, `?propose=<savedTalkId>`)
 - `/speaker/confirm`: an accepted speaker (DevFest or meetup) confirms
 - `/speaker/thanks`: DevFest 2026 post-event form (mug address and/or Asana trial email)
 - `/volunteer/confirm`: an accepted volunteer confirms, then sees the event's ticket and WhatsApp links
