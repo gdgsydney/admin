@@ -16,6 +16,9 @@ import { FORMATTING_RULES, formattingPrompt } from '@/lib/formattingPrompt';
 const IDLE = 'Copy a prompt to format this with your AI tool';
 
 // The admin modals' hints are a shade lighter than the portal's.
+// Room the open tip needs below its trigger (its list of examples, about 150px, plus the gap).
+const TIP_HEIGHT_ALLOWANCE = 180;
+
 const TRIGGER_TONES = {
   portal: 'text-white/50 hover:text-white/75',
   admin: 'text-white/60 hover:text-white/85',
@@ -40,6 +43,20 @@ export default function FormattingHelp({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const resetTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(resetTimer.current), []);
+  // Opens upward when there isn't room for it below the trigger inside whatever scrolls around
+  // it (a side panel's body, or the window): under a form's last field it would be clipped.
+  const [placeAbove, setPlaceAbove] = useState(false);
+  function choosePlacement() {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    let scroller: HTMLElement | null = trigger.parentElement;
+    while (scroller && !/(auto|scroll)/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
+    const bounds = scroller ? scroller.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+    const triggerBox = trigger.getBoundingClientRect();
+    const spaceBelow = bounds.bottom - triggerBox.bottom;
+    const spaceAbove = triggerBox.top - bounds.top;
+    setPlaceAbove(spaceBelow < TIP_HEIGHT_ALLOWANCE && spaceAbove > spaceBelow);
+  }
 
   // Closes the pinned tooltip on an outside click or Escape, as the admin popovers do.
   useEffect(() => {
@@ -77,7 +94,7 @@ export default function FormattingHelp({
 
   return (
     <div className="mt-1.5 flex flex-wrap items-center gap-x-5 gap-y-1">
-      <div ref={tipRef} className="group relative">
+      <div ref={tipRef} className="group relative" onPointerEnter={choosePlacement} onFocus={choosePlacement}>
         <button
           ref={triggerRef}
           type="button"
@@ -92,11 +109,16 @@ export default function FormattingHelp({
           Formatting
         </button>
         {/* Below the trigger, over the next field's label rather than this box's own text. The
-            after: strip keeps the hover alive across the gap. */}
+            after: strip keeps the hover alive across the gap. Closed, it's display: none, not
+            just invisible: an invisible tip under a form's last field still takes up room, and
+            stretched a scrolling panel's end by its full height. It fades in from @starting-style. */}
         <div
           id={id}
-          className={`absolute left-0 top-[calc(100%+8px)] z-30 w-max max-w-[min(22rem,calc(100vw-32px))] rounded-lg border border-white/15 bg-[#303030] px-3.5 py-3 text-xs leading-relaxed text-white/70 shadow-[0_10px_30px_rgba(0,0,0,0.45)] transition duration-100 motion-reduce:transition-none after:absolute after:inset-x-0 after:bottom-full after:h-2.5 after:content-[''] ${
-            isOpen ? 'visible opacity-100 translate-y-0' : 'invisible opacity-0 -translate-y-1 group-hover:visible group-hover:opacity-100 group-hover:translate-y-0'
+          className={`absolute left-0 ${placeAbove ? 'bottom-[calc(100%+8px)] after:top-full' : 'top-[calc(100%+8px)] after:bottom-full'} z-30 w-max max-w-[min(22rem,calc(100vw-32px))] rounded-lg border border-white/15 bg-[#303030] px-3.5 py-3 text-xs leading-relaxed text-white/70 shadow-[0_10px_30px_rgba(0,0,0,0.45)] transition transition-discrete duration-100 starting:opacity-0 ${placeAbove ? 'starting:translate-y-1' : 'starting:-translate-y-1'} motion-reduce:transition-none after:absolute after:inset-x-0 after:h-2.5 after:content-[''] ${
+            // Settles 4px toward its trigger: down from above it, up from below.
+            isOpen
+              ? 'block opacity-100 translate-y-0'
+              : `hidden opacity-0 ${placeAbove ? 'translate-y-1' : '-translate-y-1'} group-hover:block group-hover:opacity-100 group-hover:translate-y-0`
           }`}
         >
           <p className="font-bold text-white/90 mb-1.5">Formatting you can use</p>
