@@ -209,7 +209,7 @@ export default function ProposalForm({ profiles, openDevfest, savedTalks, initia
   // Anything typed or chosen since the form opened (or since it was saved for later), which
   // closing the panel would lose: the panel asks before it goes.
   const [hasEdits, setHasEdits] = useState(false);
-  const requestClose = useSidePanelForm({ isBusy: isPending, hasUnsavedChanges: hasEdits && !submitted }, onClose);
+  const { requestClose, dismiss } = useSidePanelForm({ isBusy: isPending, hasUnsavedChanges: hasEdits && !submitted }, onClose);
 
   const profile = profiles.find((candidate) => candidate.id === profileId) ?? null;
   // "About you" starts folded away when it would only repeat a profile that already has a bio.
@@ -426,7 +426,7 @@ export default function ProposalForm({ profiles, openDevfest, savedTalks, initia
           </div>
         </SidePanelBody>
         <SidePanelFooter>
-          <button type="button" onClick={onClose} aria-label="Close the proposal form" className={`${secondaryButton} text-base px-6 py-2.5`}>
+          <button type="button" onClick={dismiss} aria-label="Close the proposal form" className={`${secondaryButton} text-base px-6 py-2.5`}>
             Close
           </button>
         </SidePanelFooter>

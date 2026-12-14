@@ -10,6 +10,10 @@
 //
 // A form inside reports itself with useSidePanelForm: while it saves, nothing closes the panel;
 // once something has been typed, closing (Escape, Close, the form's own Cancel) asks first.
+//
+// Every close plays the exit (globals.css: the card slides back out to the right, faster than
+// it came in) before `onClose` runs and the parent unmounts the panel. A form that closes on its
+// own after a save uses the `dismiss` the hook returns, so it gets the exit too.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -35,19 +39,30 @@ interface FormState {
 interface SidePanelFormControls {
   reportState: (state: FormState) => void;
   requestClose: () => void;
+  dismiss: () => void;
 }
+
+interface SidePanelFormActions {
+  /** Close as the speaker asked to: asks first if there's typing to lose. */
+  requestClose: () => void;
+  /** Close now, with the exit, after a save. */
+  dismiss: () => void;
+}
+
+// The exit's length (globals.css, card-panel-out and sheet-out) plus a margin: the fallback for a
+// browser that never reports the animation finishing.
+const EXIT_FALLBACK_MS = 400;
 
 const SidePanelFormContext = createContext<SidePanelFormControls | null>(null);
 
 /** For a form in a side panel: reports whether it is saving or has unsaved changes, and returns
- *  the close its Cancel should use, which asks before throwing typing away. Outside a side panel
- *  it returns `onClose` unchanged. */
-export function useSidePanelForm({ isBusy, hasUnsavedChanges }: FormState, onClose: () => void): () => void {
+ *  the closes it should use. Outside a side panel both are `onClose` unchanged. */
+export function useSidePanelForm({ isBusy, hasUnsavedChanges }: FormState, onClose: () => void): SidePanelFormActions {
   const controls = useContext(SidePanelFormContext);
   useEffect(() => {
     controls?.reportState({ isBusy, hasUnsavedChanges });
   }, [controls, isBusy, hasUnsavedChanges]);
-  return controls ? controls.requestClose : onClose;
+  return controls ? { requestClose: controls.requestClose, dismiss: controls.dismiss } : { requestClose: onClose, dismiss: onClose };
 }
 
 const confirmButtonBase =
@@ -58,6 +73,11 @@ export default function SidePanel({ title, subtitle, onClose, closeOnBackdrop = 
   const [formState, setFormState] = useState<FormState>({ isBusy: false, hasUnsavedChanges: false });
   const [isConfirmingDiscard, setIsConfirmingDiscard] = useState(false);
   const keepEditingButton = useRef<HTMLButtonElement>(null);
+  const header = useRef<HTMLDivElement>(null);
+  // Set once the exit starts: the dialog carries data-closing, ignores the pointer, and any
+  // further close is a no-op.
+  const [isClosing, setIsClosing] = useState(false);
+  const isClosingRef = useRef(false);
   // Where the speaker was when they asked to close, to put them back if they keep editing.
   const focusBeforeConfirm = useRef<HTMLElement | null>(null);
 
@@ -66,15 +86,43 @@ export default function SidePanel({ title, subtitle, onClose, closeOnBackdrop = 
   useEffect(() => {
     latest.current = { formState, onClose };
   });
+  // Plays the exit, then hands over to the parent. Waits on the dialog's own animation (the exit
+  // replaces the entrance, so it's the only one running), with a timer in case none reports.
+  const dismiss = useCallback(() => {
+    if (isClosingRef.current) return;
+    isClosingRef.current = true;
+    setIsConfirmingDiscard(false);
+    setIsClosing(true);
+    const dialog = header.current?.closest('dialog') ?? null;
+    let isDone = false;
+    const finish = () => {
+      if (isDone) return;
+      isDone = true;
+      latest.current.onClose();
+    };
+    const fallback = window.setTimeout(finish, EXIT_FALLBACK_MS);
+    // After the data-closing attribute has rendered and started the exit.
+    requestAnimationFrame(() => {
+      const exits = dialog?.getAnimations() ?? [];
+      if (exits.length === 0) return;
+      Promise.all(exits.map((animation) => animation.finished))
+        .then(() => {
+          window.clearTimeout(fallback);
+          finish();
+        })
+        .catch(() => undefined);
+    });
+  }, []);
+
   const requestClose = useCallback(() => {
-    const { formState: current, onClose: close } = latest.current;
-    if (current.isBusy) return;
+    const { formState: current } = latest.current;
+    if (current.isBusy || isClosingRef.current) return;
     if (current.hasUnsavedChanges) {
       focusBeforeConfirm.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       setIsConfirmingDiscard(true);
-    } else close();
-  }, []);
-  const controls = useMemo<SidePanelFormControls>(() => ({ reportState: setFormState, requestClose }), [requestClose]);
+    } else dismiss();
+  }, [dismiss]);
+  const controls = useMemo<SidePanelFormControls>(() => ({ reportState: setFormState, requestClose, dismiss }), [requestClose, dismiss]);
 
   // The safe answer gets focus, so a second Escape or Enter keeps what was typed.
   useEffect(() => {
@@ -92,11 +140,13 @@ export default function SidePanel({ title, subtitle, onClose, closeOnBackdrop = 
       label={title}
       onClose={requestClose}
       isBusy={formState.isBusy}
+      isClosing={isClosing}
       variant={isCard ? 'card' : 'sheet'}
       widthClass="sm:max-w-2xl"
       closeOnBackdrop={closeOnBackdrop}
     >
       <div
+        ref={header}
         className={
           isCard
             ? 'shrink-0 flex items-start justify-between gap-4 pl-5 sm:pl-7 pr-4 sm:pr-5 pt-5 sm:pt-6 pb-5 border-b border-white/10'
@@ -153,7 +203,7 @@ export default function SidePanel({ title, subtitle, onClose, closeOnBackdrop = 
             </button>
             <button
               type="button"
-              onClick={onClose}
+              onClick={dismiss}
               aria-label="Discard your changes and close the panel"
               className={`${confirmButtonBase} bg-google-red-deep text-white hover:opacity-85 focus-visible:ring-google-red-light`}
             >

@@ -26,10 +26,12 @@ interface AdminModalProps {
   variant?: 'panel' | 'bare' | 'sheet' | 'card';
   /** A click on the backdrop closes it too. Off for forms, where it would lose what was typed. */
   closeOnBackdrop?: boolean;
+  /** Its exit is playing (SidePanel): marked data-closing for the exit animation in globals.css. */
+  isClosing?: boolean;
   children: ReactNode;
 }
 
-export default function AdminModal({ label, onClose, isBusy = false, widthClass = 'max-w-xl', variant = 'panel', closeOnBackdrop = false, children }: AdminModalProps) {
+export default function AdminModal({ label, onClose, isBusy = false, widthClass = 'max-w-xl', variant = 'panel', closeOnBackdrop = false, isClosing = false, children }: AdminModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   // One Escape closes one layer. Chrome closes stacked dialogs (a modal opened from a side panel)
@@ -76,6 +78,7 @@ export default function AdminModal({ label, onClose, isBusy = false, widthClass 
     <dialog
       ref={dialogRef}
       aria-label={label}
+      data-closing={isClosing ? '' : undefined}
       // Escape: the browser would close the dialog itself; the parent owns that, so it decides.
       // Escape is handled in the effect below; this only stops the browser closing it on its own.
       onCancel={(event) => event.preventDefault()}

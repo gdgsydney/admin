@@ -17,7 +17,7 @@ interface SavedTalkEditorProps {
   // Where it has been proposed, to explain that those proposals won't change.
   proposedCount: number;
   // Called after a save or a delete, once the dashboard has been asked to refresh, with what
-  // happened, for the section to say.
+  // happened, for the section to say. The panel then plays its exit and closes through onCancel.
   onDone: (outcome: 'saved' | 'deleted') => void;
   onCancel: () => void;
 }
@@ -36,7 +36,7 @@ export default function SavedTalkEditor({ savedTalkId, initialFields, proposedCo
   const titleInput = useRef<HTMLInputElement>(null);
   // Closing with something typed asks first (SidePanel); a save or delete closes it anyway.
   const [hasEdits, setHasEdits] = useState(false);
-  const requestClose = useSidePanelForm({ isBusy: isPending, hasUnsavedChanges: hasEdits }, onCancel);
+  const { requestClose, dismiss } = useSidePanelForm({ isBusy: isPending, hasUnsavedChanges: hasEdits }, onCancel);
 
   const filledCount = [fields.talkTitle, fields.abstract, fields.audience].filter((value) => value.trim()).length;
 
@@ -64,6 +64,7 @@ export default function SavedTalkEditor({ savedTalkId, initialFields, proposedCo
       else {
         router.refresh();
         onDone('saved');
+        dismiss();
       }
     });
   }
@@ -79,6 +80,7 @@ export default function SavedTalkEditor({ savedTalkId, initialFields, proposedCo
       } else {
         router.refresh();
         onDone('deleted');
+        dismiss();
       }
     });
   }

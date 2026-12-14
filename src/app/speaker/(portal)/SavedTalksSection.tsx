@@ -13,9 +13,10 @@ export interface SavedTalkRow extends SavedTalkFields {
   proposedTo: string[];
 }
 
-// Which form is open: none, a new talk, or one saved talk by id. One at a time, so the page
+// Which form is open: none, a new talk, or one saved talk as it was when opened (so a refresh
+// that drops it, after a delete, can't cut the panel's exit short). One at a time, so the page
 // never holds two half-filled forms.
-type OpenForm = null | 'new' | string;
+type OpenForm = null | { kind: 'new' } | { kind: 'edit'; row: SavedTalkRow };
 
 // The dashboard's Saved talks: adding and editing open in a side panel on the right, so the
 // list stays where it is.
@@ -43,9 +44,7 @@ export default function SavedTalksSection({ savedTalks }: { savedTalks: SavedTal
     });
   }
 
-  // The talk being edited, or null for a new one. A talk deleted by the refresh closes the panel.
-  const editingRow = openForm && openForm !== 'new' ? savedTalks.find((savedTalk) => savedTalk.id === openForm) ?? null : null;
-  const isPanelOpen = openForm === 'new' || editingRow !== null;
+  const editingRow = openForm?.kind === 'edit' ? openForm.row : null;
 
   return (
     <section aria-labelledby="saved-talks-heading">
@@ -54,7 +53,7 @@ export default function SavedTalksSection({ savedTalks }: { savedTalks: SavedTal
         <button
           id="add-saved-talk-button"
           type="button"
-          onClick={() => open('new', 'add-saved-talk-button')}
+          onClick={() => open({ kind: 'new' }, 'add-saved-talk-button')}
           aria-label="Add a talk to propose later"
           className={secondaryButton}
         >
@@ -88,7 +87,7 @@ export default function SavedTalksSection({ savedTalks }: { savedTalks: SavedTal
                   <button
                     id={`edit-saved-talk-${savedTalk.id}`}
                     type="button"
-                    onClick={() => open(savedTalk.id, `edit-saved-talk-${savedTalk.id}`)}
+                    onClick={() => open({ kind: 'edit', row: savedTalk }, `edit-saved-talk-${savedTalk.id}`)}
                     aria-label={`Edit ${savedTalk.talkTitle}`}
                     className={secondaryButton}
                   >
@@ -110,7 +109,7 @@ export default function SavedTalksSection({ savedTalks }: { savedTalks: SavedTal
         </ul>
       )}
 
-      {isPanelOpen && (
+      {openForm && (
         <SidePanel
           title={editingRow ? 'Edit saved talk' : 'Add a talk'}
           subtitle="Only you can see it until you propose it."
@@ -123,10 +122,8 @@ export default function SavedTalksSection({ savedTalks }: { savedTalks: SavedTal
             savedTalkId={editingRow?.id ?? null}
             initialFields={editingRow ? { talkTitle: editingRow.talkTitle, abstract: editingRow.abstract, audience: editingRow.audience } : { talkTitle: '', abstract: '', audience: '' }}
             proposedCount={editingRow?.proposedTo.length ?? 0}
-            onDone={(outcome) => {
-              setOutcomeMessage(outcome === 'saved' ? 'Talk saved. Nothing has been sent.' : 'Talk deleted.');
-              close();
-            }}
+            // The panel closes itself after this, with its exit, through onCancel.
+            onDone={(outcome) => setOutcomeMessage(outcome === 'saved' ? 'Talk saved. Nothing has been sent.' : 'Talk deleted.')}
             onCancel={close}
           />
         </SidePanel>
