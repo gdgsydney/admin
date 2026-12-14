@@ -373,7 +373,7 @@ One curve, `--ease-settle: cubic-bezier(0.16, 1, 0.3, 1)`: 150 to 300ms for stat
 - **Ruler arrival:** the today line draws up, then markers pop in, staggered.
 - **Stage morph:** choosing a talk or opening or closing the badge editor is a view transition of the stage alone (`agenda-stage`); the rest of the page doesn't move. No view transitions means an instant swap.
 - **Rows** rise and fade in, staggered and capped at the sixth.
-- **Modal, side panel and confirmation** settle in (the side panel slides from the right edge; the portal's card glides in from off screen, opaque from its first frame so the page never shows through); all with `backwards` fill, so no leftover transform traps the fixed-position Alert.
+- **Modal, side panel and confirmation** settle in (the side panel slides from the right edge; the portal's card glides in from off screen in 400ms on `--ease-settle`, opaque from its first frame so the page never shows through). Side panels also leave: back the way they came in 200ms on Material's emphasised-accelerate curve (`cubic-bezier(0.3, 0, 0.8, 0.15)`), the backdrop lifting with them, before the panel unmounts; every close, including after a save, goes through `SidePanel`'s dismiss so none skips it. Reduced motion swaps the travel for a 200ms fade in and 150ms fade out; all with `backwards` fill, so no leftover transform traps the fixed-position Alert.
 - **Reduced motion:** no swing, tilt, travel, stagger, draw, pop, morph or press scale; everything else is cut to 0.01ms, and scrolling to a panel is instant.
 
 ## Do's and Don'ts
