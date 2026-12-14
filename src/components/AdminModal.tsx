@@ -57,7 +57,12 @@ export default function AdminModal({ label, onClose, isBusy = false, widthClass 
     const dialog = dialogRef.current;
     // React removes the dialog before the browser can hand focus back, so do it here.
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    if (dialog && !dialog.open) dialog.showModal();
+    if (dialog && !dialog.open) {
+      dialog.showModal();
+      // The browser puts focus on the first control (often Close). A form can name its first
+      // field instead with data-autofocus: React's autoFocus fires before the dialog is open.
+      dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus();
+    }
     return () => {
       if (dialog?.open) dialog.close();
       if (opener?.isConnected) opener.focus();

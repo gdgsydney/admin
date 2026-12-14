@@ -323,7 +323,7 @@ body {
   }
 }
 
-/* The admin's modal (src/app/admin/AdminModal.tsx) settles in as it opens, its backdrop
+/* The admin's modal (src/components/AdminModal.tsx) settles in as it opens, its backdrop
    fading behind it. `backwards`, not `both`: a transform left on the dialog afterwards would
    pin the fixed-position Alert inside it. */
 .modal-panel[open] {
@@ -347,7 +347,7 @@ body {
   }
 }
 
-/* The side panel (src/app/admin/SidePanel.tsx) slides in from the right edge. */
+/* The side panel (src/components/SidePanel.tsx) slides in from the right edge. */
 .sheet-panel[open] {
   animation: sheet-in 0.42s var(--ease-settle) backwards;
 }
