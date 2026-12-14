@@ -142,7 +142,8 @@ export default function SidePanel({ title, subtitle, onClose, closeOnBackdrop = 
       isBusy={formState.isBusy}
       isClosing={isClosing}
       variant={isCard ? 'card' : 'sheet'}
-      widthClass="sm:max-w-2xl"
+      // The admin's sheet holds a whole record card; the portal's card holds one form column.
+      widthClass={isCard ? 'sm:max-w-lg' : 'sm:max-w-2xl'}
       closeOnBackdrop={closeOnBackdrop}
     >
       <div
@@ -218,9 +219,10 @@ export default function SidePanel({ title, subtitle, onClose, closeOnBackdrop = 
 
 /** The part of a card panel that scrolls. `relative`, so absolutely positioned pieces inside
  *  (visually hidden radio inputs) scroll with it rather than stretching the card itself, which
- *  would let focus scroll the header out of view. */
+ *  would let focus scroll the header out of view. A size container, so a form inside lays out
+ *  by the panel's width (`@sm:`, `@lg:`) rather than the window's. */
 export function SidePanelBody({ children }: { children: ReactNode }) {
-  return <div className="side-panel-scroll relative flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 sm:px-7 pt-6 pb-8">{children}</div>;
+  return <div className="side-panel-scroll @container relative flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 sm:px-7 pt-6 pb-8">{children}</div>;
 }
 
 /** The bottom of a card panel, always in view: a progress line, then the form's buttons. */

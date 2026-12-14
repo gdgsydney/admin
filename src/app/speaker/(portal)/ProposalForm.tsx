@@ -29,7 +29,8 @@ interface ProposalFormProps {
   // The saved talk to start from (its Propose button), or null for a blank form.
   initialSavedTalkId: string | null;
   // Closes the side panel the form sits in on the dashboard. The form fills its card layout:
-  // the fields scroll, the progress bar and buttons stay at the bottom.
+  // the fields scroll, the progress bar and buttons stay at the bottom. Its columns follow the
+  // panel's width, not the window's (`@sm:` and `@lg:` against SidePanelBody's container).
   onClose: () => void;
   // A pending proposal of the speaker's to change instead of filing a new one. The event, the
   // name and the saved talk it came from are fixed; everything else starts from what was sent.
@@ -98,7 +99,7 @@ function Choice<Value extends string>({
   return (
     <fieldset id={id} aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : undefined}>
       <legend className={labelClass}>{legend}</legend>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 @sm:grid-cols-2">
         {options.map((option) => (
           <label
             key={option.value}
@@ -465,7 +466,7 @@ export default function ProposalForm({ profiles, openDevfest, savedTalks, initia
       )}
 
       {!isAboutOpen ? (
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-2xl border border-white/15 px-5 py-4">
+        <div className="flex flex-col @lg:flex-row @lg:items-center @lg:justify-between gap-4 rounded-2xl border border-white/15 px-5 py-4">
           <p className="text-sm text-white/70 leading-relaxed">We&rsquo;ll send {aboutSummary} from your badge with it.</p>
           <button type="button" onClick={() => setIsAboutOpen(true)} aria-label={`Change ${aboutSummary} for this proposal`} className={`${secondaryButton} self-start shrink-0`}>
             Change for this proposal
@@ -480,7 +481,7 @@ export default function ProposalForm({ profiles, openDevfest, savedTalks, initia
         <>
           <TextField id="proposal-tagline" label="Tagline" value={tagline} onChange={setTagline} maxLength={200} hint="Your role and company, or a one-line intro." />
           <TextField id="proposal-devfest-bio" label="Speaker bio" value={bio} onChange={setBio} rows={5} maxLength={1000} hint={bioHint} formatLabel="speaker bio" />
-          <div className="grid gap-6 sm:grid-cols-3">
+          <div className="grid gap-6 @lg:grid-cols-3">
             <TextField id="proposal-linkedin" label="LinkedIn" value={linkedinUrl} onChange={setLinkedinUrl} maxLength={500} />
             <TextField id="proposal-github" label="GitHub" value={githubUrl} onChange={setGithubUrl} maxLength={500} />
             <TextField id="proposal-website" label="Website" value={websiteUrl} onChange={setWebsiteUrl} maxLength={500} />
