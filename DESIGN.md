@@ -276,7 +276,7 @@ Flat by default: depth comes from tone (Black 02, then `surface`, then `surface-
 - **Floating alert** (Tailwind `shadow-xl`): the bottom-left error alert.
 - **Floating menu** (`box-shadow: 0 12px 32px rgba(0,0,0,0.45)`): the admin's More menus and the dropdown's open list, which float over the content they belong to.
 - **Modal** (`box-shadow: 0 24px 64px rgba(0,0,0,0.55)`): the admin's modal (`AdminModal.tsx`).
-- **Side panel** (`box-shadow: 0 0 64px rgba(0,0,0,0.6)`): the sheet an admin table row or a portal talk form opens (`src/components/SidePanel.tsx`, drawn by `AdminModal.tsx`'s sheet variant).
+- **Side panel** (`box-shadow: 0 0 64px rgba(0,0,0,0.6)`): the sheet an admin table row opens, and the floating card a portal talk form opens (`src/components/SidePanel.tsx`, drawn by `AdminModal.tsx`'s sheet variant).
 
 ### Named Rules
 **The Only Thing That Hangs Rule.** Only the badge casts a shadow. Panels, cards, strips and rows stay flat and separate by tone. Things floating for a moment (alert, menus, dropdown, modal, side panel) are the exception.
@@ -300,7 +300,7 @@ Every button and chip is a full pill. Containers step down in radius as they shr
 
 ### Cards / Containers
 - **Stage panel:** the badge editor, shaped like the agenda card; takes its place with the stage morph and puts focus in its first field.
-- **Side panel:** the talk forms (propose, edit a proposal or talk, add or edit a saved talk), in the admin's `SidePanel.tsx` sheet on the right, full screen on phones. Its heading carries the form's title and a line on what happens; a click outside doesn't close it (it would lose what was typed), Escape and Close do. A saved-talk form opens on its title field (`data-autofocus`); focus goes back to the button that opened it.
+- **Side panel:** the talk forms (propose, edit a proposal or talk, add or edit a saved talk), in `SidePanel.tsx`'s card layout: a `surface` card on the right, 16px from every edge (8px on phones), 24px corners. The heading stays at the top with the form's title and a line on what happens; the fields scroll; the footer stays at the bottom with a progress bar over the buttons. The bar counts the required answers filled (the same list sending checks; for a saved talk, title, abstract and audience), Blue while partial and Green when complete, with the count written beside it ("2 of 5 required answers"). A click outside doesn't close it (it would lose what was typed); Escape and Close do. A saved-talk form opens on its title field (`data-autofocus`); focus goes back to the button that opened it. The admin's side panel keeps the edge-to-edge sheet.
 - **Needs you strip:** phones only, above the badge whenever a spot waits: "You're in. Confirm your spot.", each talk with its event, a green deadline and Confirm. On wide screens the agenda card opens on that talk instead.
 - **Success box:** 10% green tint, green title. **Inline callout:** 15% white outline, no fill.
 
