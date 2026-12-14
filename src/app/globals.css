@@ -336,6 +336,28 @@ body {
   }
 }
 
+/* The side panel's card layout (the speaker portal's forms) glides in from the right, fully
+   opaque from its first frame so the page never shows through it. */
+.card-panel[open] {
+  animation: card-panel-in 0.4s var(--ease-settle) backwards;
+}
+
+.card-panel[open]::backdrop {
+  animation: modal-backdrop-in 0.3s var(--ease-settle) backwards;
+}
+
+@keyframes card-panel-in {
+  from {
+    transform: translateX(calc(100% + 1rem));
+  }
+}
+
+/* Its scrolling body: a thin scrollbar in the page's greys, not the browser's own. */
+.side-panel-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.22) transparent;
+}
+
 /* The confirmation panel (src/app/admin/ConfirmAction.tsx) drops 4px into place. */
 .confirm-panel {
   animation: confirm-panel-in 0.2s var(--ease-settle) backwards;
@@ -354,6 +376,13 @@ body {
 :where(button, a, summary, [role='button'], [tabindex]):focus-visible {
   outline: 2px solid var(--color-google-blue);
   outline-offset: 2px;
+}
+
+/* Except tabindex="-1": a heading or message that only code focuses (a side panel opening, a
+   form sent) is a place to read from, not a control, so it gets no ring. A rule of its own:
+   the CSS minifier drops a :not() written inside the :where() above. */
+[tabindex='-1']:focus-visible {
+  outline: none;
 }
 
 /* A pressed button gives slightly under the finger. */

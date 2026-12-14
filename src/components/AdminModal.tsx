@@ -62,8 +62,9 @@ export default function AdminModal({ label, onClose, isBusy = false, widthClass 
     if (dialog && !dialog.open) {
       dialog.showModal();
       // The browser puts focus on the first control (often Close). A form can name its first
-      // field instead with data-autofocus: React's autoFocus fires before the dialog is open.
-      dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus();
+      // field instead with data-autofocus (React's autoFocus fires before the dialog is open);
+      // failing that, the side panel's heading (data-autofocus-fallback).
+      (dialog.querySelector<HTMLElement>('[data-autofocus]') ?? dialog.querySelector<HTMLElement>('[data-autofocus-fallback]'))?.focus();
     }
     return () => {
       if (dialog?.open) dialog.close();
@@ -85,8 +86,8 @@ export default function AdminModal({ label, onClose, isBusy = false, widthClass 
       className={
         variant === 'card'
           ? // open:flex, not flex: a plain display class would show the dialog while closed.
-            `sheet-panel fixed inset-2 sm:inset-y-4 sm:right-4 sm:left-auto m-0 h-auto max-h-none w-auto max-w-none sm:w-[calc(100%-2rem)] ${widthClass} open:flex flex-col overflow-hidden p-0 text-off-white
-             bg-surface rounded-3xl border border-white/10 shadow-[0_0_64px_rgba(0,0,0,0.6)] backdrop:bg-black/50`
+            `card-panel fixed inset-2 sm:inset-y-4 sm:right-4 sm:left-auto m-0 h-auto max-h-none w-auto max-w-none sm:w-[calc(100%-2rem)] ${widthClass} open:flex flex-col overflow-hidden p-0 text-off-white
+             bg-surface rounded-3xl border border-white/10 shadow-[0_24px_64px_rgba(0,0,0,0.55)] backdrop:bg-black/50`
           : variant === 'sheet'
           ? `sheet-panel fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full ${widthClass} overflow-y-auto overscroll-contain p-0 text-off-white
              bg-black-02 border-l border-white/10 sm:rounded-l-3xl shadow-[0_0_64px_rgba(0,0,0,0.6)] backdrop:bg-black/50`
