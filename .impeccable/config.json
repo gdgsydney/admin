@@ -10,5 +10,6 @@
         "reason": "Claude: an icon font class (.material-symbols-outlined) predating this session, not a text face; DESIGN.md types text only"
       }
     ]
-  }
+  },
+  "stalenessCheck": false
 }
