@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, useTransition, type FormEvent } from 'react';
+import { useCallback, useRef, useState, useTransition, type FormEvent } from 'react';
 import FormattingHelp from '@/components/FormattingHelp';
 import { useRouter } from 'next/navigation';
 import Alert from '@/components/Alert';
@@ -21,8 +21,8 @@ interface SavedTalkEditorProps {
   onCancel: () => void;
 }
 
-// The saved-talk form, opened in place on the dashboard (SavedTalksSection) to add a talk or
-// edit one. Saving or deleting refreshes the dashboard around it rather than leaving the page.
+// The saved-talk form, opened in a side panel on the dashboard (SavedTalksSection) to add a
+// talk or edit one. The panel opens focused on its title field (data-autofocus). Saving or deleting refreshes the dashboard around it rather than leaving the page.
 export default function SavedTalkEditor({ savedTalkId, initialFields, proposedCount, onDone, onCancel }: SavedTalkEditorProps) {
   const router = useRouter();
   const [fields, setFields] = useState<SavedTalkFields>(initialFields);
@@ -32,12 +32,6 @@ export default function SavedTalkEditor({ savedTalkId, initialFields, proposedCo
   const [isPending, startTransition] = useTransition();
   const dismissAlert = useCallback(() => setAlertMessage(null), []);
   const titleInput = useRef<HTMLInputElement>(null);
-
-  // The form opens because someone asked for it: put them in the first field. The section
-  // scrolls the form into view itself, so focusing mustn't jump the page as well.
-  useEffect(() => {
-    titleInput.current?.focus({ preventScroll: true });
-  }, []);
 
   function update(key: keyof SavedTalkFields, value: string) {
     setFields((previous) => ({ ...previous, [key]: value }));
@@ -91,6 +85,7 @@ export default function SavedTalkEditor({ savedTalkId, initialFields, proposedCo
           </label>
           <input
             ref={titleInput}
+            data-autofocus
             id="saved-title"
             value={fields.talkTitle}
             required
