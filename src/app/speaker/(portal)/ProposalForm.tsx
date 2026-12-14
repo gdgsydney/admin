@@ -12,6 +12,7 @@ import { findSavedTalkError, type SavedTalkFields } from '@/lib/portalLabels';
 import type { MeetupFormat } from '@/lib/types';
 import { saveTalkForLater, submitPortalProposal, updatePortalProposal } from './actions';
 import Select from '@/components/Select';
+import { FormProgress, SidePanelBody, SidePanelFooter } from '@/components/SidePanel';
 import MeetupMonthPicker from '@/components/MeetupMonthPicker';
 import type { MeetupAvailability } from '@/lib/meetupMonths';
 
@@ -27,7 +28,8 @@ interface ProposalFormProps {
   savedTalks: (SavedTalkFields & { id: string })[];
   // The saved talk to start from (its Propose button), or null for a blank form.
   initialSavedTalkId: string | null;
-  // Closes the panel the form sits in on the dashboard.
+  // Closes the side panel the form sits in on the dashboard. The form fills its card layout:
+  // the fields scroll, the progress bar and buttons stay at the bottom.
   onClose: () => void;
   // A pending proposal of the speaker's to change instead of filing a new one. The event, the
   // name and the saved talk it came from are fixed; everything else starts from what was sent.
@@ -326,24 +328,33 @@ export default function ProposalForm({ profiles, openDevfest, savedTalks, initia
     });
   }
 
-  // Every required field left empty, in the order they appear on the form.
-  function findMissingFields(): [string, string][] {
-    const missing: [string, string][] = [];
-    if (!talkTitle.trim()) missing.push(['proposal-title', 'Give your talk a title.']);
-    if (!abstract.trim()) missing.push(['proposal-abstract', 'Add an abstract: what the session is about.']);
-    if (kind === 'meetup') {
-      if (!meetupFormat && !isAcceptedMeetupTalk) missing.push(['meetup-format', 'Choose a format.']);
-      if (!audience.trim()) missing.push(['proposal-audience', 'Say who the talk is for.']);
-      if (!isEditing && !profile && !name.trim()) missing.push(['proposal-name', 'Enter your full name.']);
-      if (!bio.trim()) missing.push(['proposal-bio', 'Add a short bio.']);
-    } else if (!isAcceptedDevfestTalk) {
-      if (!track) missing.push(['devfest-track', 'Choose a track.']);
-      if (!devfestFormat) missing.push(['devfest-format', 'Choose a format.']);
-      if (!level) missing.push(['devfest-level', 'Choose a level.']);
-      if (!isEditing && !profile && !name.trim()) missing.push(['proposal-name', 'Enter your full name.']);
-      if (checks.requiresTravelSupport && !travelSupportLocation.trim()) missing.push(['proposal-travel', "Say which city you'd travel from."]);
+  // Every required field on the form as it stands, in the order they appear, with the problem
+  // to show if it's empty. Sending checks it; the progress bar counts it.
+  const requiredFields: { fieldId: string; message: string; isFilled: boolean }[] = [
+    { fieldId: 'proposal-title', message: 'Give your talk a title.', isFilled: Boolean(talkTitle.trim()) },
+    { fieldId: 'proposal-abstract', message: 'Add an abstract: what the session is about.', isFilled: Boolean(abstract.trim()) },
+  ];
+  const needsName = !isEditing && !profile;
+  if (kind === 'meetup') {
+    if (!isAcceptedMeetupTalk) requiredFields.push({ fieldId: 'meetup-format', message: 'Choose a format.', isFilled: Boolean(meetupFormat) });
+    requiredFields.push({ fieldId: 'proposal-audience', message: 'Say who the talk is for.', isFilled: Boolean(audience.trim()) });
+    if (needsName) requiredFields.push({ fieldId: 'proposal-name', message: 'Enter your full name.', isFilled: Boolean(name.trim()) });
+    requiredFields.push({ fieldId: 'proposal-bio', message: 'Add a short bio.', isFilled: Boolean(bio.trim()) });
+  } else if (!isAcceptedDevfestTalk) {
+    requiredFields.push(
+      { fieldId: 'devfest-track', message: 'Choose a track.', isFilled: Boolean(track) },
+      { fieldId: 'devfest-format', message: 'Choose a format.', isFilled: Boolean(devfestFormat) },
+      { fieldId: 'devfest-level', message: 'Choose a level.', isFilled: Boolean(level) }
+    );
+    if (needsName) requiredFields.push({ fieldId: 'proposal-name', message: 'Enter your full name.', isFilled: Boolean(name.trim()) });
+    if (checks.requiresTravelSupport) {
+      requiredFields.push({ fieldId: 'proposal-travel', message: "Say which city you'd travel from.", isFilled: Boolean(travelSupportLocation.trim()) });
     }
-    return missing;
+  }
+  const filledCount = requiredFields.filter((field) => field.isFilled).length;
+
+  function findMissingFields(): [string, string][] {
+    return requiredFields.filter((field) => !field.isFilled).map((field) => [field.fieldId, field.message]);
   }
 
   function handleSubmit(event: FormEvent) {
@@ -396,19 +407,25 @@ export default function ProposalForm({ profiles, openDevfest, savedTalks, initia
 
   if (submitted) {
     return (
-      <div ref={successBox} tabIndex={-1} role="status" className="rounded-3xl bg-google-green/10 px-6 py-6 sm:px-8 focus:outline-none">
-        <p className="text-xl font-bold text-google-green mb-3">{isEditing ? 'Changes saved' : 'Proposal sent'}</p>
-        <p className="text-white/70 leading-relaxed mb-6">
+      <>
+        <SidePanelBody>
+          <div ref={successBox} tabIndex={-1} role="status" className="rounded-3xl bg-google-green/10 px-6 py-6 sm:px-8 focus:outline-none">
+            <p className="text-xl font-bold text-google-green mb-3">{isEditing ? 'Changes saved' : 'Proposal sent'}</p>
+            <p className="text-white/70 leading-relaxed">
           {editing?.proposal.isAccepted
             ? 'The event page shows the updated version. You can keep changing it until the event.'
             : isEditing
             ? 'Our organisers will read the updated version. You can keep changing it until they make a decision.'
             : <>Thanks! We&rsquo;ve emailed you a copy, and it&rsquo;s in your agenda. Once our organisers have decided, we&rsquo;ll email you and the steps there will move on.</>}
-        </p>
-        <button type="button" onClick={onClose} aria-label="Close the proposal form" className={secondaryButton}>
-          Close
-        </button>
-      </div>
+            </p>
+          </div>
+        </SidePanelBody>
+        <SidePanelFooter>
+          <button type="button" onClick={onClose} aria-label="Close the proposal form" className={`${secondaryButton} text-base px-6 py-2.5`}>
+            Close
+          </button>
+        </SidePanelFooter>
+      </>
     );
   }
 
@@ -470,130 +487,135 @@ export default function ProposalForm({ profiles, openDevfest, savedTalks, initia
 
   return (
     <>
-      <form onSubmit={handleSubmit} noValidate className="space-y-12">
-        {editing ? (
-          <p className="text-white/70">Proposed as <span className="font-bold text-white">{editing.proposal.name}</span>.</p>
-        ) : openDevfest ? (
-          <Choice id="proposal-kind" name="kind" legend="Where would you like to speak?" options={kindOptions} selected={kind} onSelect={setKind} />
-        ) : (
-          <p className="text-white/70 leading-relaxed">
-            <span className="font-bold text-white">To a GDG Sydney meetup.</span> We pick the one that fits your talk.
-            <span className={`block ${hintClass}`}>DevFest&rsquo;s Call for Speakers isn&rsquo;t open right now. It will appear here when it is.</span>
-          </p>
-        )}
-
-        <FormSection id="proposal-talk-heading" title="Your talk">
-          {!isEditing && savedTalks.length > 0 && (
-            <div>
-              <label htmlFor="proposal-saved-talk" className={labelClass}>Start from a saved talk</label>
-              <Select
-                id="proposal-saved-talk"
-                size="base"
-                value={savedTalkId ?? ''}
-                onChange={startFromSavedTalk}
-                options={[
-                  { value: '', label: 'A new talk' },
-                  ...savedTalks.map((savedTalk) => ({ value: savedTalk.id, label: savedTalk.talkTitle })),
-                ]}
-                className={inputNormal}
-              />
-              <p className={hintClass}>Fills in the title, abstract and audience. Changes here are only for this proposal unless you save them.</p>
-            </div>
-          )}
-
-          <TextField
-            id="proposal-title"
-            label="Talk title"
-            value={talkTitle}
-            onChange={edited('proposal-title', setTalkTitle)}
-            isRequired
-            maxLength={isAcceptedDevfestTalk ? DEVFEST_TALK_TITLE_MAX : MEETUP_PROPOSAL_LIMITS.talkTitle}
-            error={fieldErrors['proposal-title']}
-          />
-          <TextField
-            id="proposal-abstract"
-            label="Abstract"
-            value={abstract}
-            onChange={edited('proposal-abstract', setAbstract)}
-            isRequired
-            rows={7}
-            maxLength={kind === 'meetup' ? MEETUP_PROPOSAL_LIMITS.abstract : DEVFEST_ABSTRACT_MAX}
-            hint="What is your session about, and what will people take away?"
-            formatLabel="talk abstract"
-            error={fieldErrors['proposal-abstract']}
-          />
-
-          {isAcceptedDevfestTalk ? (
-            <p className={hintClass}>
-              Your track, format and level are set by our organisers: reply to any of our emails to change them. Your bio, photo and links are on your badge, under Edit badge.
-            </p>
-          ) : kind === 'meetup' ? (
-            <>
-              {isAcceptedMeetupTalk ? (
-                <div>
-                  <p className={labelClass}>Format</p>
-                  <p className="text-white/85">{meetupFormat ? MEETUP_FORMAT_LABELS[meetupFormat] : 'Not set'}</p>
-                  <p className={hintClass}>Set by our organisers now that your talk is on the programme. Reply to any of our emails to change it.</p>
-                </div>
-              ) : (
-                <Choice
-                  id="meetup-format"
-                  name="meetup-format"
-                  legend={<>Format{required}</>}
-                  options={MEETUP_FORMATS.map((format) => ({ value: format, label: MEETUP_FORMAT_LABELS[format] }))}
-                  selected={meetupFormat}
-                  onSelect={edited('meetup-format', setMeetupFormat)}
-                  error={fieldErrors['meetup-format']}
-                />
-              )}
-              <TextField id="proposal-audience" label="Who is it for?" value={audience} onChange={edited('proposal-audience', setAudience)} isRequired rows={3} maxLength={MEETUP_PROPOSAL_LIMITS.audience} hint="The level and background you have in mind." formatLabel="target audience" error={fieldErrors['proposal-audience']} />
-            </>
-          ) : (
-            <>
-              <Choice id="devfest-track" name="devfest-track" legend={<>Track{required}</>} options={DEVFEST_TRACKS} selected={track} onSelect={edited('devfest-track', setTrack)} error={fieldErrors['devfest-track']} />
-              <Choice id="devfest-format" name="devfest-format" legend={<>Format{required}</>} options={DEVFEST_FORMATS} selected={devfestFormat} onSelect={edited('devfest-format', setDevfestFormat)} error={fieldErrors['devfest-format']} />
-              <Choice id="devfest-level" name="devfest-level" legend={<>Level{required}</>} options={DEVFEST_LEVELS} selected={level} onSelect={edited('devfest-level', setLevel)} error={fieldErrors['devfest-level']} />
-            </>
-          )}
-        </FormSection>
-
-        {!isAcceptedDevfestTalk && aboutYou}
-
-        {isAcceptedDevfestTalk ? null : kind === 'meetup' ? (
-          <FormSection id="proposal-extra-heading" title="Anything else" note="Optional.">
-            <TextField id="proposal-experience" label="Speaking experience" value={speakingExperience} onChange={setSpeakingExperience} rows={3} maxLength={MEETUP_PROPOSAL_LIMITS.speakingExperience} hint="Links to past talks are welcome. First-timers too." formatLabel="speaking experience" />
-            {/* Once accepted the talk is on a meetup, so when it could have gone no longer matters. */}
-            {!isAcceptedMeetupTalk && <MeetupMonthPicker id="proposal-months" value={availability} onChange={setAvailability} />}
-            <TextField id="proposal-notes" label="Notes for the organisers" value={notes} onChange={setNotes} rows={3} maxLength={MEETUP_PROPOSAL_LIMITS.notes} hint="Equipment you need, timing we should know about, anything else." formatLabel="notes" />
-          </FormSection>
-        ) : (
-          <FormSection id="proposal-extra-heading" title="Anything else" note="Optional, but it helps us plan.">
-            <TextField id="proposal-previous-talk" label="A previous talk" value={previousTalkLink} onChange={setPreviousTalkLink} maxLength={500} hint="A recording or slides, if you have one." />
-            <TextField id="proposal-co-speakers" label="Co-speakers' emails" value={coSpeakerEmails} onChange={setCoSpeakerEmails} maxLength={500} hint="Separate them with commas." />
-            <TextField id="proposal-accessibility" label="Accessibility needs" value={accessibilityNeeds} onChange={setAccessibilityNeeds} rows={3} maxLength={1000} hint="Anything you need to present comfortably." />
-            <TextField id="proposal-how-heard" label="How did you hear about us?" value={howDidYouHear} onChange={setHowDidYouHear} maxLength={300} />
-            <fieldset className="space-y-4">
-              <legend className={labelClass}>Tick any that apply</legend>
-              {DEVFEST_CHECKBOXES.map((box) => (
-                <label key={box.key} htmlFor={`proposal-${box.key}`} className="flex items-start gap-3 cursor-pointer">
-                  <input
-                    id={`proposal-${box.key}`}
-                    type="checkbox"
-                    checked={checks[box.key] === true}
-                    onChange={(event) => setChecks((previous) => ({ ...previous, [box.key]: event.target.checked }))}
-                    className={checkboxClass}
-                  />
-                  <span className="text-white/85">{box.label}</span>
-                </label>
-              ))}
-            </fieldset>
-            {checks.requiresTravelSupport && (
-              <TextField id="proposal-travel" label="Which city would you travel from?" value={travelSupportLocation} onChange={edited('proposal-travel', setTravelSupportLocation)} isRequired maxLength={200} error={fieldErrors['proposal-travel']} />
+      <form onSubmit={handleSubmit} noValidate className="flex-1 min-h-0 flex flex-col">
+        <SidePanelBody>
+          <div className="space-y-12">
+            {editing ? (
+              <p className="text-white/70">Proposed as <span className="font-bold text-white">{editing.proposal.name}</span>.</p>
+            ) : openDevfest ? (
+              <Choice id="proposal-kind" name="kind" legend="Where would you like to speak?" options={kindOptions} selected={kind} onSelect={setKind} />
+            ) : (
+              <p className="text-white/70 leading-relaxed">
+                <span className="font-bold text-white">To a GDG Sydney meetup.</span> We pick the one that fits your talk.
+                <span className={`block ${hintClass}`}>DevFest&rsquo;s Call for Speakers isn&rsquo;t open right now. It will appear here when it is.</span>
+              </p>
             )}
-          </FormSection>
-        )}
 
-        <div className="flex flex-wrap items-center gap-3">
+            <FormSection id="proposal-talk-heading" title="Your talk">
+              {!isEditing && savedTalks.length > 0 && (
+                <div>
+                  <label htmlFor="proposal-saved-talk" className={labelClass}>Start from a saved talk</label>
+                  <Select
+                    id="proposal-saved-talk"
+                    size="base"
+                    value={savedTalkId ?? ''}
+                    onChange={startFromSavedTalk}
+                    options={[
+                      { value: '', label: 'A new talk' },
+                      ...savedTalks.map((savedTalk) => ({ value: savedTalk.id, label: savedTalk.talkTitle })),
+                    ]}
+                    className={inputNormal}
+                  />
+                  <p className={hintClass}>Fills in the title, abstract and audience. Changes here are only for this proposal unless you save them.</p>
+                </div>
+              )}
+
+              <TextField
+                id="proposal-title"
+                label="Talk title"
+                value={talkTitle}
+                onChange={edited('proposal-title', setTalkTitle)}
+                isRequired
+                maxLength={isAcceptedDevfestTalk ? DEVFEST_TALK_TITLE_MAX : MEETUP_PROPOSAL_LIMITS.talkTitle}
+                error={fieldErrors['proposal-title']}
+              />
+              <TextField
+                id="proposal-abstract"
+                label="Abstract"
+                value={abstract}
+                onChange={edited('proposal-abstract', setAbstract)}
+                isRequired
+                rows={7}
+                maxLength={kind === 'meetup' ? MEETUP_PROPOSAL_LIMITS.abstract : DEVFEST_ABSTRACT_MAX}
+                hint="What is your session about, and what will people take away?"
+                formatLabel="talk abstract"
+                error={fieldErrors['proposal-abstract']}
+              />
+
+              {isAcceptedDevfestTalk ? (
+                <p className={hintClass}>
+                  Your track, format and level are set by our organisers: reply to any of our emails to change them. Your bio, photo and links are on your badge, under Edit badge.
+                </p>
+              ) : kind === 'meetup' ? (
+                <>
+                  {isAcceptedMeetupTalk ? (
+                    <div>
+                      <p className={labelClass}>Format</p>
+                      <p className="text-white/85">{meetupFormat ? MEETUP_FORMAT_LABELS[meetupFormat] : 'Not set'}</p>
+                      <p className={hintClass}>Set by our organisers now that your talk is on the programme. Reply to any of our emails to change it.</p>
+                    </div>
+                  ) : (
+                    <Choice
+                      id="meetup-format"
+                      name="meetup-format"
+                      legend={<>Format{required}</>}
+                      options={MEETUP_FORMATS.map((format) => ({ value: format, label: MEETUP_FORMAT_LABELS[format] }))}
+                      selected={meetupFormat}
+                      onSelect={edited('meetup-format', setMeetupFormat)}
+                      error={fieldErrors['meetup-format']}
+                    />
+                  )}
+                  <TextField id="proposal-audience" label="Who is it for?" value={audience} onChange={edited('proposal-audience', setAudience)} isRequired rows={3} maxLength={MEETUP_PROPOSAL_LIMITS.audience} hint="The level and background you have in mind." formatLabel="target audience" error={fieldErrors['proposal-audience']} />
+                </>
+              ) : (
+                <>
+                  <Choice id="devfest-track" name="devfest-track" legend={<>Track{required}</>} options={DEVFEST_TRACKS} selected={track} onSelect={edited('devfest-track', setTrack)} error={fieldErrors['devfest-track']} />
+                  <Choice id="devfest-format" name="devfest-format" legend={<>Format{required}</>} options={DEVFEST_FORMATS} selected={devfestFormat} onSelect={edited('devfest-format', setDevfestFormat)} error={fieldErrors['devfest-format']} />
+                  <Choice id="devfest-level" name="devfest-level" legend={<>Level{required}</>} options={DEVFEST_LEVELS} selected={level} onSelect={edited('devfest-level', setLevel)} error={fieldErrors['devfest-level']} />
+                </>
+              )}
+            </FormSection>
+
+            {!isAcceptedDevfestTalk && aboutYou}
+
+            {isAcceptedDevfestTalk ? null : kind === 'meetup' ? (
+              <FormSection id="proposal-extra-heading" title="Anything else" note="Optional.">
+                <TextField id="proposal-experience" label="Speaking experience" value={speakingExperience} onChange={setSpeakingExperience} rows={3} maxLength={MEETUP_PROPOSAL_LIMITS.speakingExperience} hint="Links to past talks are welcome. First-timers too." formatLabel="speaking experience" />
+                {/* Once accepted the talk is on a meetup, so when it could have gone no longer matters. */}
+                {!isAcceptedMeetupTalk && <MeetupMonthPicker id="proposal-months" value={availability} onChange={setAvailability} />}
+                <TextField id="proposal-notes" label="Notes for the organisers" value={notes} onChange={setNotes} rows={3} maxLength={MEETUP_PROPOSAL_LIMITS.notes} hint="Equipment you need, timing we should know about, anything else." formatLabel="notes" />
+              </FormSection>
+            ) : (
+              <FormSection id="proposal-extra-heading" title="Anything else" note="Optional, but it helps us plan.">
+                <TextField id="proposal-previous-talk" label="A previous talk" value={previousTalkLink} onChange={setPreviousTalkLink} maxLength={500} hint="A recording or slides, if you have one." />
+                <TextField id="proposal-co-speakers" label="Co-speakers' emails" value={coSpeakerEmails} onChange={setCoSpeakerEmails} maxLength={500} hint="Separate them with commas." />
+                <TextField id="proposal-accessibility" label="Accessibility needs" value={accessibilityNeeds} onChange={setAccessibilityNeeds} rows={3} maxLength={1000} hint="Anything you need to present comfortably." />
+                <TextField id="proposal-how-heard" label="How did you hear about us?" value={howDidYouHear} onChange={setHowDidYouHear} maxLength={300} />
+                <fieldset className="space-y-4">
+                  <legend className={labelClass}>Tick any that apply</legend>
+                  {DEVFEST_CHECKBOXES.map((box) => (
+                    <label key={box.key} htmlFor={`proposal-${box.key}`} className="flex items-start gap-3 cursor-pointer">
+                      <input
+                        id={`proposal-${box.key}`}
+                        type="checkbox"
+                        checked={checks[box.key] === true}
+                        onChange={(event) => setChecks((previous) => ({ ...previous, [box.key]: event.target.checked }))}
+                        className={checkboxClass}
+                      />
+                      <span className="text-white/85">{box.label}</span>
+                    </label>
+                  ))}
+                </fieldset>
+                {checks.requiresTravelSupport && (
+                  <TextField id="proposal-travel" label="Which city would you travel from?" value={travelSupportLocation} onChange={edited('proposal-travel', setTravelSupportLocation)} isRequired maxLength={200} error={fieldErrors['proposal-travel']} />
+                )}
+              </FormSection>
+            )}
+
+          </div>
+        </SidePanelBody>
+
+        <SidePanelFooter progress={<FormProgress done={filledCount} total={requiredFields.length} label="Required answers" />}>
           <button type="submit" disabled={isPending} aria-label={editing?.proposal.isAccepted ? 'Save the changes to your talk' : isEditing ? 'Save the changes to your proposal' : 'Send your proposal'} className={primaryButton}>
             {isPending && pendingAction === 'send' ? (isEditing ? 'Saving…' : 'Sending…') : isEditing ? 'Save changes' : 'Send proposal'}
           </button>
@@ -618,7 +640,7 @@ export default function ProposalForm({ profiles, openDevfest, savedTalks, initia
             Cancel
           </button>
           {savedMessage && <p role="status" className="text-sm text-google-green">{savedMessage}</p>}
-        </div>
+        </SidePanelFooter>
       </form>
       {alertMessage && <Alert message={alertMessage} onDismiss={dismissAlert} />}
     </>

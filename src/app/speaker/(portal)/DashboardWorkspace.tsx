@@ -312,6 +312,7 @@ export default function DashboardWorkspace({
           subtitle="We’ll email you a copy, and you can follow it in your agenda. Not ready to send it? Save it for later."
           onClose={close}
           closeOnBackdrop={false}
+          layout="card"
         >
           <ProposalForm
             // A different saved talk's Propose starts a fresh form.
@@ -334,6 +335,7 @@ export default function DashboardWorkspace({
           }
           onClose={close}
           closeOnBackdrop={false}
+          layout="card"
         >
           <ProposalForm
             key={`edit:${editingProposal.id}:${panelOpenedAt}`}

@@ -116,6 +116,7 @@ export default function SavedTalksSection({ savedTalks }: { savedTalks: SavedTal
           subtitle="Only you can see it until you propose it."
           onClose={close}
           closeOnBackdrop={false}
+          layout="card"
         >
           <SavedTalkEditor
             key={editingRow?.id ?? 'new'}
