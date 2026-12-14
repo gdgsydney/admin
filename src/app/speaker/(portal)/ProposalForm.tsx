@@ -403,7 +403,7 @@ export default function ProposalForm({ profiles, openDevfest, savedTalks, initia
             ? 'The event page shows the updated version. You can keep changing it until the event.'
             : isEditing
             ? 'Our organisers will read the updated version. You can keep changing it until they make a decision.'
-            : <>Thanks! We&rsquo;ve emailed you a copy, and it&rsquo;s under Proposals below. Once our organisers have decided, we&rsquo;ll email you and the steps there will move on.</>}
+            : <>Thanks! We&rsquo;ve emailed you a copy, and it&rsquo;s in your agenda. Once our organisers have decided, we&rsquo;ll email you and the steps there will move on.</>}
         </p>
         <button type="button" onClick={onClose} aria-label="Close the proposal form" className={secondaryButton}>
           Close
