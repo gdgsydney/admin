@@ -296,9 +296,9 @@ export interface MeetupProposal {
   confirmation: SpeakerConfirmation;
   // Set when the speaker last edited the proposal from the speaker portal; null if never.
   editedAt: string | null;
-  // Where it came from: a MeetupProposalSource (src/lib/proposalFiling.ts). `api` means it was
-  // sent from outside a browser, usually by an AI agent following gdgsydney.com/speak.md, and
-  // `webmcp` that an agent sent it through the /speak page's WebMCP tool. Both are labelled on
+  // Where it came from: a MeetupProposalSource (src/lib/proposalFiling.ts). `webmcp`
+  // means an agent filled in the form through the /speak page's WebMCP tool, and `api`, on
+  // older proposals only, that it was sent from outside a browser. Both are labelled on
   // /admin/meetups. Older proposals without one came from gdgsydney.com/speak.
   source: string;
 }
