@@ -34,10 +34,11 @@ It started as the DevFest Sydney 2026 website. Since the event, the public pages
 
 The Speak page on gdgsydney.com posts to `/api/submit-meetup-proposal`, which validates the proposal, saves it to `meetupProposals` and emails the speaker a confirmation, bcc'd to hello@gdgsydney.com. Organisers review it at `/admin/meetups`.
 
-It's also the one endpoint documented for AI agents, in [gdgsydney.com/speak.md](https://gdgsydney.com/speak.md) (linked from [llms.txt](https://gdgsydney.com/llms.txt)), so an agent can propose a talk for the person it's working with. Because of that:
+AI agents can fill in the form for the person they're working with, following [gdgsydney.com/speak.md](https://gdgsydney.com/speak.md) (linked from [llms.txt](https://gdgsydney.com/llms.txt)), but the person sends it. The endpoint is public, so:
 
-- **It's rate limited** (`src/lib/meetupProposalLimits.ts`): 3 proposals per email address a day and 20 site-wide an hour, answered with `429` and `Retry-After`. If you change the numbers, change them in `src/lib/proposalInstructions.ts` in the `gdg-sydney` repo too.
-- **Agent proposals are labelled.** A request with no `Origin` header (from outside a browser) is filed with `source: 'api'`, and one the gdgsydney.com/speak WebMCP tool sends (marked `via: 'webmcp'`) with `source: 'webmcp'`. Either card on `/admin/meetups` shows a "Sent by an agent" chip. An agent filling in the form like a person isn't caught.
+- **It only takes proposals from the form.** A request with no `Origin` header (from outside a browser) or one from another site gets a `403`. `Origin` can be faked, so this stops simple scripts, not determined ones.
+- **It's rate limited** (`src/lib/meetupProposalLimits.ts`): 3 proposals per email address a day and 20 site-wide an hour, answered with `429` and `Retry-After`. If you change the daily limit, change it in `src/lib/proposalInstructions.ts` in the `gdg-sydney` repo too.
+- **Agent proposals are labelled.** One the gdgsydney.com/speak WebMCP tool filled in (marked `via: 'webmcp'`) is filed with `source: 'webmcp'` and shows a "Filled in by an agent" chip on `/admin/meetups`. Older ones sent from outside a browser have `source: 'api'` and show "Sent by an agent". An agent filling in the form like a person isn't caught.
 - **The honeypot still applies.** A filled-in `companyWebsite` field is accepted and silently dropped.
 
 ## Getting started
