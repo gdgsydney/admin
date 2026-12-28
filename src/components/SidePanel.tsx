@@ -15,7 +15,7 @@
 // it came in) before `onClose` runs and the parent unmounts the panel. A form that closes on its
 // own after a save uses the `dismiss` the hook returns, so it gets the exit too.
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import AdminModal from './AdminModal';
 
@@ -59,7 +59,9 @@ const SidePanelFormContext = createContext<SidePanelFormControls | null>(null);
  *  the closes it should use. Outside a side panel both are `onClose` unchanged. */
 export function useSidePanelForm({ isBusy, hasUnsavedChanges }: FormState, onClose: () => void): SidePanelFormActions {
   const controls = useContext(SidePanelFormContext);
-  useEffect(() => {
+  // Before paint, like the ref in SidePanel: a close straight after the first keystroke must
+  // already know there is something to lose.
+  useLayoutEffect(() => {
     controls?.reportState({ isBusy, hasUnsavedChanges });
   }, [controls, isBusy, hasUnsavedChanges]);
   return controls ? { requestClose: controls.requestClose, dismiss: controls.dismiss } : { requestClose: onClose, dismiss: onClose };
@@ -83,7 +85,7 @@ export default function SidePanel({ title, subtitle, onClose, closeOnBackdrop = 
 
   // Read through refs so the controls handed to the form never change identity.
   const latest = useRef({ formState, onClose });
-  useEffect(() => {
+  useLayoutEffect(() => {
     latest.current = { formState, onClose };
   });
   // Plays the exit, then hands over to the parent. Waits on the dialog's own animation (the exit
