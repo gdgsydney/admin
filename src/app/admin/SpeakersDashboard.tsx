@@ -25,7 +25,7 @@ import { useMobileBarHidden } from './MobileBarContext';
 import HistoryDisclosure, { stampedOn, type HistoryRow } from './HistoryDisclosure';
 import ConfirmAction from './ConfirmAction';
 import AdminSearch from './AdminSearch';
-import SidePanel from './SidePanel';
+import SidePanel from '@/components/SidePanel';
 import { Chip, StatusLabel } from './Chips';
 import { PANEL_PILL_CLASSES, PANEL_TEXT_BUTTON_CLASSES } from './RailButtons';
 import { acceptedStatus } from './recordStatus';

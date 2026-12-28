@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { addAdmin } from './actions';
-import AdminModal from './AdminModal';
+import AdminModal from '@/components/AdminModal';
 
 interface Props {
   onDone: () => void;

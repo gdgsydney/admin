@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import SidePanel from '@/components/SidePanel';
 import { usePathname, useRouter } from 'next/navigation';
 import type { PortalEditableProposal } from '@/lib/portalData';
 import type { SavedTalkFields } from '@/lib/portalLabels';
@@ -14,9 +15,10 @@ import { withStageTransition } from './stageTransition';
 import BadgeLanyard from './BadgeLanyard';
 import { primaryButton, secondaryButton } from './portalStyles';
 
-// The dashboard is one page: editing a profile, proposing a talk and editing a proposal open in a panel at the top
-// of the right-hand column rather than on pages of their own, so nothing else moves away. One
-// panel at a time. Saved-talk forms open in their own section (SavedTalksSection).
+// The dashboard is one page, and nothing opens a page of its own. Editing the badge takes the
+// agenda card's place, beside the badge it previews. Proposing a talk and editing a proposal open
+// in a side panel on the right, over the agenda. One at a time. Saved talks open theirs from
+// their own section (SavedTalksSection).
 
 type Panel =
   | null
@@ -92,7 +94,6 @@ export default function DashboardWorkspace({
   const [panelOpenedAt, setPanelOpenedAt] = useState(0);
   const [preview, setPreview] = useState<{ profile: SpeakerCardProfile; isPhotoBusy: boolean } | null>(null);
   const panelContainer = useRef<HTMLElement>(null);
-  const panelHeading = useRef<HTMLHeadingElement>(null);
   // "Profile saved" under the card that was just saved, until another panel opens.
   const [savedProfileId, setSavedProfileId] = useState<string | null>(null);
   // Where focus goes back to when the panel closes: the button that opened it.
@@ -112,24 +113,27 @@ export default function DashboardWorkspace({
     setPanelOpenedAt(Date.now());
   }, [requestKey]);
 
-  // Bring the panel into view: on a phone the right column starts below the profile card.
-  // Focus goes with it, so a keyboard or screen-reader user lands in the panel rather than on
-  // the button below that opened it. The profile editor puts them in its first field itself.
+  // Bring the badge editor into view: on a phone the right column starts below the badge. It
+  // puts focus in its first field itself. The side panel needs neither.
   useEffect(() => {
-    if (!panel) return;
-    revealPanel(panelContainer.current);
-    if (panel.type !== 'profile') panelHeading.current?.focus({ preventScroll: true });
+    if (panel?.type === 'profile') revealPanel(panelContainer.current);
   }, [panel, panelOpenedAt]);
 
-  const open = useCallback((next: Exclude<Panel, null>, openerId: string) => {
+  // The stage morphs only when the badge editor comes or goes; a side panel slides in over it.
+  function changePanel(next: Panel, update: () => void) {
+    if (next?.type === 'profile' || panel?.type === 'profile') withStageTransition(update);
+    else update();
+  }
+
+  function open(next: Exclude<Panel, null>, openerId: string) {
     returnFocusTo.current = openerId;
-    withStageTransition(() => {
+    changePanel(next, () => {
       setPreview(null);
       setSavedProfileId(null);
       setPanel(next);
       setPanelOpenedAt(Date.now());
     });
-  }, []);
+  }
 
   const panels: DashboardPanels = {
     openPropose: (savedTalkId, openerId) => open({ type: 'propose', savedTalkId }, openerId),
@@ -159,7 +163,7 @@ export default function DashboardWorkspace({
             : window.matchMedia('(min-width: 1024px)').matches
             ? 'propose-button-wide'
             : 'propose-button';
-    withStageTransition(() => {
+    changePanel(null, () => {
       setPanel(null);
       setPreview(null);
     });
@@ -277,62 +281,22 @@ export default function DashboardWorkspace({
             nextId={agenda.nextId}
             todayIso={agenda.todayIso}
             panel={
-              panel ? (
+              editingProfile ? (
                 <section
                   ref={panelContainer}
                   aria-labelledby="dashboard-panel-heading"
                   className="scroll-mt-28 scroll-mb-6 rounded-[28px] bg-surface p-6 sm:p-9 ring-1 ring-white/[0.06]"
                 >
-                  {editingProfile ? (
-                    <>
-                      <h2 id="dashboard-panel-heading" ref={panelHeading} tabIndex={-1} className="mb-6 text-xl font-bold text-off-white focus:outline-none">
-                        Edit your badge{profiles.length > 1 ? `: ${editingProfile.name}` : ''}
-                      </h2>
-                      <ProfileEditorPanel
-                        key={editingProfile.id}
-                        profile={editingProfile}
-                        onPreviewChange={handlePreviewChange}
-                        onDone={closeAfterProfileSave}
-                        onCancel={close}
-                      />
-                    </>
-                  ) : panel?.type === 'propose' ? (
-                    <>
-                      <h2 id="dashboard-panel-heading" ref={panelHeading} tabIndex={-1} className="mb-2 text-xl font-bold text-off-white focus:outline-none">Propose a talk</h2>
-                      <p className="mb-8 text-sm text-white/60 leading-relaxed">
-                        We&rsquo;ll email you a copy, and you can follow it in your agenda. Not ready to send it? Save it for later.
-                      </p>
-                      <ProposalForm
-                        // A different saved talk's Propose starts a fresh form.
-                        key={`${panel.savedTalkId ?? 'new'}:${panelOpenedAt}`}
-                        profiles={profiles}
-                        openDevfest={openDevfest}
-                        savedTalks={savedTalks}
-                        initialSavedTalkId={panel.savedTalkId}
-                        onClose={close}
-                      />
-                    </>
-                  ) : editingProposal ? (
-                    <>
-                      <h2 id="dashboard-panel-heading" ref={panelHeading} tabIndex={-1} className="mb-2 text-xl font-bold text-off-white focus:outline-none">
-                        {editingProposal.editable.isAccepted ? 'Edit your talk' : 'Edit your proposal'}
-                      </h2>
-                      <p className="mb-8 text-sm text-white/60 leading-relaxed">
-                        {editingProposal.editable.isAccepted
-                          ? 'Changes show on the event page straight away, until the event. Our organisers will see that it was edited.'
-                          : <>You can change it until our organisers make a decision. They&rsquo;ll see that it was edited.</>}
-                      </p>
-                      <ProposalForm
-                        key={`edit:${editingProposal.id}:${panelOpenedAt}`}
-                        profiles={profiles}
-                        openDevfest={openDevfest}
-                        savedTalks={savedTalks}
-                        initialSavedTalkId={null}
-                        editing={{ proposalId: editingProposal.id, proposal: editingProposal.editable }}
-                        onClose={close}
-                      />
-                    </>
-                  ) : null}
+                  <h2 id="dashboard-panel-heading" tabIndex={-1} className="mb-6 text-xl font-bold text-off-white focus:outline-none">
+                    Edit your badge{profiles.length > 1 ? `: ${editingProfile.name}` : ''}
+                  </h2>
+                  <ProfileEditorPanel
+                    key={editingProfile.id}
+                    profile={editingProfile}
+                    onPreviewChange={handlePreviewChange}
+                    onDone={closeAfterProfileSave}
+                    onCancel={close}
+                  />
                 </section>
               ) : null
             }
@@ -341,6 +305,49 @@ export default function DashboardWorkspace({
           <div className="mt-10 space-y-14">{children}</div>
         </div>
       </div>
+
+      {panel?.type === 'propose' && (
+        <SidePanel
+          title="Propose a talk"
+          subtitle="We’ll email you a copy, and you can follow it in your agenda. Not ready to send it? Save it for later."
+          onClose={close}
+          closeOnBackdrop={false}
+          layout="card"
+        >
+          <ProposalForm
+            // A different saved talk's Propose starts a fresh form.
+            key={`${panel.savedTalkId ?? 'new'}:${panelOpenedAt}`}
+            profiles={profiles}
+            openDevfest={openDevfest}
+            savedTalks={savedTalks}
+            initialSavedTalkId={panel.savedTalkId}
+            onClose={close}
+          />
+        </SidePanel>
+      )}
+      {editingProposal && (
+        <SidePanel
+          title={editingProposal.editable.isAccepted ? 'Edit your talk' : 'Edit your proposal'}
+          subtitle={
+            editingProposal.editable.isAccepted
+              ? 'Changes show on the event page straight away, until the event. Our organisers will see that it was edited.'
+              : 'You can change it until our organisers make a decision. They’ll see that it was edited.'
+          }
+          onClose={close}
+          closeOnBackdrop={false}
+          layout="card"
+        >
+          <ProposalForm
+            key={`edit:${editingProposal.id}:${panelOpenedAt}`}
+            profiles={profiles}
+            openDevfest={openDevfest}
+            savedTalks={savedTalks}
+            initialSavedTalkId={null}
+            editing={{ proposalId: editingProposal.id, proposal: editingProposal.editable }}
+            onClose={close}
+          />
+        </SidePanel>
+      )}
     </DashboardPanelsContext.Provider>
   );
 }

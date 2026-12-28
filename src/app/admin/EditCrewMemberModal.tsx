@@ -7,7 +7,7 @@ import { getInitials } from '@/lib/format';
 import { VOLUNTEER_AREA_LABELS, VOLUNTEER_SHIFT_LABELS } from '@/lib/volunteerLabels';
 import type { VolunteerSubmission } from '@/lib/types';
 import Select from '@/components/Select';
-import AdminModal from './AdminModal';
+import AdminModal from '@/components/AdminModal';
 
 interface Props {
   member: VolunteerSubmission;

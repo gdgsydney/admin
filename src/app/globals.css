@@ -274,33 +274,6 @@ body {
   to { opacity: 0; }
 }
 
-/* Panels open and close by animating their height to and from its natural size: the grid
-   row runs from 0fr to 1fr, so nothing has to be measured, and the content below glides
-   rather than jumps. AnimatedPanel keeps a closing panel mounted until this finishes. */
-.panel-reveal {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  transition:
-    grid-template-rows 0.42s var(--ease-settle),
-    opacity 0.26s var(--ease-settle);
-}
-
-.panel-reveal[data-open='true'] {
-  grid-template-rows: 1fr;
-  opacity: 1;
-}
-
-.panel-reveal > * {
-  min-height: 0;
-  overflow: hidden;
-}
-
-/* Closing is quicker than opening: the speaker has finished with it. */
-.panel-reveal[data-open='false'] {
-  transition-duration: 0.3s, 0.18s;
-}
-
 /* The dropdown's open list (src/components/Select.tsx) settles 4px toward its field as it
    fades in: down from above when it opens below the field, up when it opens above. */
 .select-list {
@@ -323,7 +296,7 @@ body {
   }
 }
 
-/* The admin's modal (src/app/admin/AdminModal.tsx) settles in as it opens, its backdrop
+/* The admin's modal (src/components/AdminModal.tsx) settles in as it opens, its backdrop
    fading behind it. `backwards`, not `both`: a transform left on the dialog afterwards would
    pin the fixed-position Alert inside it. */
 .modal-panel[open] {
@@ -347,7 +320,7 @@ body {
   }
 }
 
-/* The side panel (src/app/admin/SidePanel.tsx) slides in from the right edge. */
+/* The side panel (src/components/SidePanel.tsx) slides in from the right edge. */
 .sheet-panel[open] {
   animation: sheet-in 0.42s var(--ease-settle) backwards;
 }
@@ -361,6 +334,81 @@ body {
     opacity: 0.4;
     transform: translateX(48px);
   }
+}
+
+/* The side panel's card layout (the speaker portal's forms) glides in from the right, fully
+   opaque from its first frame so the page never shows through it. */
+.card-panel[open] {
+  animation: card-panel-in 0.4s var(--ease-settle) backwards;
+}
+
+.card-panel[open]::backdrop {
+  animation: modal-backdrop-in 0.3s var(--ease-settle) backwards;
+}
+
+@keyframes card-panel-in {
+  from {
+    transform: translateX(calc(100% + 1rem));
+  }
+}
+
+/* Leaving, both side panels go back the way they came, quicker than they arrived and
+   accelerating away on Material's emphasised-accelerate curve, which moves from the first frame
+   rather than hesitating (SidePanel plays this before it unmounts). The page lightens with them. Later
+   than the [open] rules, so it replaces the entrance rather than queueing behind it. */
+.sheet-panel[data-closing],
+.card-panel[data-closing] {
+  pointer-events: none;
+}
+
+.sheet-panel[data-closing] {
+  animation: sheet-out 0.2s cubic-bezier(0.3, 0, 0.8, 0.15) forwards;
+}
+
+.card-panel[data-closing] {
+  animation: card-panel-out 0.2s cubic-bezier(0.3, 0, 0.8, 0.15) forwards;
+}
+
+.sheet-panel[data-closing]::backdrop,
+.card-panel[data-closing]::backdrop {
+  animation: modal-backdrop-out 0.2s cubic-bezier(0.3, 0, 0.8, 0.15) forwards;
+}
+
+@keyframes card-panel-out {
+  to {
+    transform: translateX(calc(100% + 1rem));
+  }
+}
+
+@keyframes sheet-out {
+  to {
+    opacity: 0;
+    transform: translateX(48px);
+  }
+}
+
+@keyframes modal-backdrop-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes panel-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes panel-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Its scrolling body: a thin scrollbar in the page's greys, not the browser's own. */
+.side-panel-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.22) transparent;
 }
 
 /* The confirmation panel (src/app/admin/ConfirmAction.tsx) drops 4px into place. */
@@ -381,6 +429,13 @@ body {
 :where(button, a, summary, [role='button'], [tabindex]):focus-visible {
   outline: 2px solid var(--color-google-blue);
   outline-offset: 2px;
+}
+
+/* Except tabindex="-1": a heading or message that only code focuses (a side panel opening, a
+   form sent) is a place to read from, not a control, so it gets no ring. A rule of its own:
+   the CSS minifier drops a :not() written inside the :where() above. */
+[tabindex='-1']:focus-visible {
+  outline: none;
 }
 
 /* A pressed button gives slightly under the finger. */
@@ -463,6 +518,18 @@ body {
 
   .press:active:not(:disabled) {
     transform: none;
+  }
+
+  /* The side panels don't travel: they fade in and out, so opening and closing still reads.
+     !important and a class, to outrank the blanket 0.01ms below. */
+  .sheet-panel[open],
+  .card-panel[open] {
+    animation: panel-fade-in 0.2s ease-out backwards !important;
+  }
+
+  .sheet-panel[data-closing],
+  .card-panel[data-closing] {
+    animation: panel-fade-out 0.15s ease-in forwards !important;
   }
 
   * {

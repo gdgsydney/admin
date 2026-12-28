@@ -6,7 +6,7 @@ import { MEETUP_FORMATS, MEETUP_FORMAT_LABELS, MEETUP_PROPOSAL_LIMITS } from '@/
 import type { MeetupFormat, MeetupProposal } from '@/lib/types';
 import FormattingHelp from '@/components/FormattingHelp';
 import Select from '@/components/Select';
-import AdminModal from './AdminModal';
+import AdminModal from '@/components/AdminModal';
 import MeetupMonthPicker from '@/components/MeetupMonthPicker';
 import type { MeetupAvailability } from '@/lib/meetupMonths';
 

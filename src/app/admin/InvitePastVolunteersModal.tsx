@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react';
 import { sendVolunteerInvite } from './volunteerInviteActions';
 import { formatDate } from '@/lib/format';
 import type { InvitablePastVolunteer } from '@/lib/volunteerInvite';
-import AdminModal from './AdminModal';
+import AdminModal from '@/components/AdminModal';
 
 interface Props {
   eventId: string;

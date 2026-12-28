@@ -4,7 +4,7 @@ import { useState, useTransition, type FormEvent } from 'react';
 import FormattingHelp from '@/components/FormattingHelp';
 import { addCoSpeaker, type SpeakerProfileFields } from './speakerActions';
 import type { Speaker } from '@/lib/types';
-import AdminModal from './AdminModal';
+import AdminModal from '@/components/AdminModal';
 
 interface Props {
   lead: Speaker;

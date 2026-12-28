@@ -6,7 +6,7 @@ import { TRACK_LABELS, FORMAT_LABELS, EXPERIENCE_LABELS } from '@/lib/submission
 import type { Submission } from '@/lib/types';
 import FormattingHelp from '@/components/FormattingHelp';
 import Select from '@/components/Select';
-import AdminModal from './AdminModal';
+import AdminModal from '@/components/AdminModal';
 
 interface Props {
   // Absent means create mode: a proposal that arrived outside the form is entered here
