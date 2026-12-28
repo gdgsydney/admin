@@ -23,9 +23,18 @@ export function OPTIONS(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const origin = request.headers.get('origin');
   const headers = corsHeaders(origin);
-  // A browser on any other site is refused outright. (Non-browser clients send no Origin;
-  // they still face validation and the honeypot below.)
-  if (origin && !Object.keys(headers).length) {
+  // Proposals come from the form, sent by the person. Browsers always send Origin on this
+  // cross-origin POST, so a request without one is a script or an agent posting directly.
+  // Origin can be faked outside a browser, so this only stops the simple ones; the rate limits
+  // below cover the rest. The message is written for an agent to act on.
+  if (!origin) {
+    return NextResponse.json(
+      { message: 'Proposals can only be sent from the form at https://gdgsydney.com/speak, by the person proposing the talk.' },
+      { status: 403 }
+    );
+  }
+  // A browser on any other site is refused outright.
+  if (!Object.keys(headers).length) {
     return NextResponse.json({ message: 'Not allowed.' }, { status: 403 });
   }
 
@@ -52,7 +61,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // Documented for AI agents (gdgsydney.com/speak.md), so limited per address and site-wide;
+  // Public and unauthenticated, so limited per address and site-wide;
   // see src/lib/meetupProposalLimits.ts.
   let allowance: MeetupProposalAllowance;
   try {
@@ -76,12 +85,11 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    // The bcc on the confirmation is how organisers hear about new proposals. A request
-    // with no Origin came from outside a browser (an agent or script using the documented
-    // API), and one marked via: 'webmcp' came from the /speak page's WebMCP tool, so both
-    // are filed under their own source for organisers to tell apart. Both are hints, not
-    // proof: an agent driving the form like a person looks like the form.
-    const source = !origin ? 'api' : body.via === 'webmcp' ? 'webmcp' : 'gdgsydney.com/speak';
+    // The bcc on the confirmation is how organisers hear about new proposals. One marked
+    // via: 'webmcp' was filled in by the /speak page's WebMCP tool, so it is filed under its
+    // own source for organisers to tell apart. A hint, not proof: an agent driving the form
+    // like a person looks like the form.
+    const source = body.via === 'webmcp' ? 'webmcp' : 'gdgsydney.com/speak';
     await fileMeetupProposal(proposal, source);
   } catch (err) {
     console.error('Firestore write failed for meetup proposal:', proposal.email, err);
