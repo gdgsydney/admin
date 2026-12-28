@@ -33,7 +33,7 @@ Every confirm-style page acts behind a button, never on load, so mail scanners c
 Design follows `DESIGN.md` (Admin tables): one labelled next step per row, the full card in a side panel, every modal the shared `AdminModal.tsx`.
 
 ### API
-- **Form endpoints**, posted from gdgsydney.com (CORS from `src/lib/gdgSiteOrigins.ts`): `/api/submit-proposal`, `-volunteer`, `-showcase` (each open only while the current DevFest has that flow open; 503 if the event can't be read), `-meetup-proposal` (from gdgsydney.com/speak, and documented for AI agents in speak.md; rate limited), `-feedback`, `-credit-request`, `-speaker-gift`.
+- **Form endpoints**, posted from gdgsydney.com (CORS from `src/lib/gdgSiteOrigins.ts`): `/api/submit-proposal`, `-volunteer`, `-showcase` (each open only while the current DevFest has that flow open; 503 if the event can't be read), `-meetup-proposal` (from gdgsydney.com/speak, refused without an `Origin`; rate limited), `-feedback`, `-credit-request`, `-speaker-gift`.
 - **Public API** (`/api/public/*`, read-only, `no-store`, 503 rather than an empty list on a failed read so an Astro build keeps its old pages): `speakers`, `schedule` (current DevFest, 404 if none), `events/<id>/speakers`, `events/<id>/schedule`, `partners`, `labels`, `status` (`?event=`). Projections only: never emails or internal ids.
 - `/api/admin/session`: session cookie exchange.
 
@@ -82,7 +82,7 @@ Every send, bulk action and destructive action (Undo acceptance, Remove, deletin
 - **Rejection:** never automatic; per person within an event (`src/lib/rejectionEligibility.ts`), refused for anyone speaking or with a proposal pending. Invites them to a meetup.
 - **Co-speakers:** a second id in `speakerIds`. No acceptance email (the lead answered); their own ticket, invite and thank-you.
 - **Meetups:** gdgsydney.com/speak (or an agent) → `meetupProposals` → Accept on `/admin/meetups` picks an upcoming general event and creates the talk → acceptance email → `/speaker/confirm`. Moving an accepted proposal back deletes the talk, and the person if they have no other talk.
-- **Agent submissions:** a request with no `Origin` files as `source: 'api'`; the /speak WebMCP tool sends `via: 'webmcp'` and files as `source: 'webmcp'`. Both get a "Sent by an agent" chip. Limits (`src/lib/meetupProposalLimits.ts`): 3 per address a day, 20 site-wide an hour, 429 with `Retry-After`.
+- **Agent submissions:** agents can fill in the /speak form, but the person sends it. The endpoint answers `403` to a request with no `Origin`. A form the /speak WebMCP tool filled in sends `via: 'webmcp'`, files as `source: 'webmcp'` and gets a "Filled in by an agent" chip; older `source: 'api'` proposals keep "Sent by an agent". Limits (`src/lib/meetupProposalLimits.ts`): 3 per address a day, 20 site-wide an hour, 429 with `Retry-After`.
 - **Talks agreed outside the form:** `scripts/add-agreed-meetup-talks.mjs <talks.json> [--dry-run]` files each as an accepted, confirmed meetup proposal (`source: organiser`) with no email. The JSON holds emails, so it stays out of the repo.
 - `/admin/devfest/speakers` rows are (talk, speaker) pairs: profile edits go to the person, talk edits only from the lead's row. Photos go to `speaker-photos/<id>/` (5 MB JPEG/PNG/WebP; `serverActions.bodySizeLimit` is 6 MB for this).
 

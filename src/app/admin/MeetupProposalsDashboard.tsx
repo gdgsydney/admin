@@ -245,12 +245,12 @@ function MeetupProposalRow({ proposal, events, eventNames, onError }: MeetupProp
               <span
                 title={
                   proposal.source === 'webmcp'
-                    ? "Sent by an AI agent in the speaker's browser, through the gdgsydney.com/speak page's agent tool. Check it reads like them before accepting."
+                    ? "Filled in by an AI agent in the speaker's browser, through the gdgsydney.com/speak page's agent tool. Check it reads like them before accepting."
                     : "Sent through the proposal API rather than the gdgsydney.com/speak form, usually by an AI agent on the speaker's behalf. Check it reads like them before accepting."
                 }
                 className="inline-flex items-center text-xs leading-none px-2.5 py-1 rounded-full border font-bold bg-google-yellow/15 text-google-yellow border-google-yellow/25"
               >
-                Sent by an agent
+                {proposal.source === 'webmcp' ? 'Filled in by an agent' : 'Sent by an agent'}
               </span>
             )}
             {!proposal.speakingExperience && (

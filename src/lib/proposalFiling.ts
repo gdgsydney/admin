@@ -374,10 +374,10 @@ function buildMeetupConfirmationEmail(proposal: MeetupProposalFields): string {
 
 // Where a meetup proposal came from, shown to admins: the /speak form, the portal, an
 // organiser adding a talk agreed outside both (scripts/add-agreed-meetup-talks.mjs), or
-// `api`: the /speak endpoint called from outside a browser, usually an AI agent following
-// gdgsydney.com/speak.md, or `webmcp`: sent by an agent in the person's browser through the
-// /speak page's WebMCP tool.
-export type MeetupProposalSource = 'gdgsydney.com/speak' | 'speaker-portal' | 'organiser' | 'api' | 'webmcp';
+// `webmcp`: filled in by an agent in the person's browser through the /speak page's WebMCP
+// tool. Older proposals can also have `api`, from when the endpoint took requests from outside
+// a browser.
+export type MeetupProposalSource = 'gdgsydney.com/speak' | 'speaker-portal' | 'organiser' | 'webmcp';
 
 // Stores a meetup proposal (no event yet: one is picked on acceptance) and emails the speaker
 // a copy, bcc hello@. Throws when the write fails; a failed email is logged and swallowed.
